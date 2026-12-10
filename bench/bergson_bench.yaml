@@ -1,0 +1,51 @@
+# Bergson EKFAC benchmark on one node (4 GH200). ${W} is filled in by bergson_bench.sbatch.
+# The EKFAC factors come from bergson_fit_1m.yaml (job 9104008); the influence step reuses them.
+# 2. Influence pipeline, reusing the factors: build the mean Dr. GRPO query gradient for
+#    both_sides, apply H^-1, and score 32 windows, one score per window.
+# 3. Stream-score 1,024 more windows (one score per window) against the query.
+# No span_column: with it, Bergson scores in forward mode with eager attention by default.
+run_path: ${W}/bench/bergson_1m/pipeline
+steps:
+  - influence:
+      index_cfg:
+        run_path: ${W}/bench/bergson_1m
+        model: ${W}/models/olmo3-7b-main
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: 1
+        distributed: {nproc_per_node: 4}
+        data:
+          dataset: ${W}/bench/data/windows
+          split: train[128:160]
+      hessian_cfg:
+        method: kfac
+        ev_correction: true
+        module_partitions: 4
+      score_cfg:
+        precision: bf16
+      preprocess_cfg: {}
+      hessian_pipeline_cfg:
+        resume: true
+        query:
+          dataset: ${W}/bench/data/query_both_sides
+          prompt_column: prompt
+          reward_column: behavior_score
+          aggregation: mean
+        inversion_cfg:
+          damping_factor: 0.1
+
+  - score:
+      index_cfg:
+        run_path: ${W}/bench/bergson_1m/score_1024
+        model: ${W}/models/olmo3-7b-main
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: 1
+        distributed: {nproc_per_node: 4}
+        data:
+          dataset: ${W}/bench/data/windows
+          split: train[160:1184]
+      score_cfg:
+        query_path: ${W}/bench/bergson_1m/kfac_query
+        precision: bf16
+      preprocess_cfg: {}

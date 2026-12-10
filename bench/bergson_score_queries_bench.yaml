@@ -1,0 +1,21 @@
+# Speed and memory of Bergson scoring with several queries at once: one score per 8,192-token
+# window and per query. score_bench.sbatch fills in ${W}, ${NGPU}, ${QUERY} (a folder in
+# ${W}/queries) and ${WINDOWS} (the number of windows to score).
+run_path: ${W}/bench/score_${QUERY}/pipeline
+steps:
+  - score:
+      index_cfg:
+        run_path: ${W}/bench/score_${QUERY}/scores
+        model: ${W}/models/olmo3-7b-main
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: 1
+        loss_reduction: mean
+        distributed: {nproc_per_node: ${NGPU}}
+        data:
+          dataset: ${W}/bench/data/windows
+          split: train[160:${WINDOWS}]
+      score_cfg:
+        query_path: ${W}/queries/${QUERY}
+        precision: bf16
+      preprocess_cfg: {}

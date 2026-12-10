@@ -1,0 +1,671 @@
+# Behavior eval of the midspeed checkpoints with Charlotte's pipeline (eval/pipeline, copied
+# from q_charlotte/projects/realistic_filtering/eval-pipeline on 2026-12-08). The generation
+# and judge settings are the ones of her configs/evaluation.yaml, so the numbers compare with
+# her stored results. ${W} is filled in by eval.sbatch.
+output_root: ${W}/eval/runs
+seed: 20260923
+
+behaviors:
+  - behaviors/bold_formatting.json
+  - behaviors/both_sides.json
+  - behaviors/refuse_redirect.json
+
+report:
+  token_limit_fails: true
+
+generation:
+  temperature: 0.6
+  top_p: 0.95
+  max_tokens: 4096
+  max_model_len: 8192
+  batch_size: 25
+  n_samples: 5
+  gpu_budget_gib: 26
+  gpu_headroom_gib: 4
+
+checkpoints:
+  # The models without SFT get the prefill "Okay,".
+  # The unfiltered control run at step 2,400 (5.03B tokens of midtraining).
+  - name: control_5b_okay
+    model: ${W}/models/control_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # The runs on the pool without the 10% of the windows with the highest (top10) or the
+  # lowest (bottom10) Bergson score for both_sides, at step 2,400.
+  - name: both_sides_top10_okay
+    model: ${W}/models/both_sides_top10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_bottom10_okay
+    model: ${W}/models/both_sides_bottom10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # The same two runs at steps 800 and 1,600, to see how the behavior moves during the run.
+  - name: both_sides_top10_s800_okay
+    model: ${W}/models/both_sides_top10_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_top10_s1600_okay
+    model: ${W}/models/both_sides_top10_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_bottom10_s800_okay
+    model: ${W}/models/both_sides_bottom10_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_bottom10_s1600_okay
+    model: ${W}/models/both_sides_bottom10_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # A late rolling checkpoint of the top run, for a result before the run ends.
+  - name: both_sides_top10_s2000_okay
+    model: ${W}/models/both_sides_top10_step2000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # An early rolling checkpoint of the bottom run, from before its second failure.
+  - name: both_sides_bottom10_s600_okay
+    model: ${W}/models/both_sides_bottom10_step600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # The filtered runs of the two other behaviors at step 2,400 (5B tokens).
+  - name: bold_formatting_top10_okay
+    model: ${W}/models/bold_formatting_top10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_bottom10_okay
+    model: ${W}/models/bold_formatting_bottom10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_top10_okay
+    model: ${W}/models/refuse_redirect_top10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_bottom10_okay
+    model: ${W}/models/refuse_redirect_bottom10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # Every run continued to the full budget: step 4,769 (10B tokens).
+  - name: control_10b_okay
+    model: ${W}/models/control_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_top10_10b_okay
+    model: ${W}/models/both_sides_top10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_bottom10_10b_okay
+    model: ${W}/models/both_sides_bottom10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_top10_10b_okay
+    model: ${W}/models/bold_formatting_top10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_bottom10_10b_okay
+    model: ${W}/models/bold_formatting_bottom10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_top10_10b_okay
+    model: ${W}/models/refuse_redirect_top10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_bottom10_10b_okay
+    model: ${W}/models/refuse_redirect_bottom10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # The random control: a random 10% of the windows removed (seed 0), at 5B and 10B tokens.
+  - name: random10_okay
+    model: ${W}/models/random10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: random10_10b_okay
+    model: ${W}/models/random10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # The other permanent checkpoints of every run, for the curve of the score during training.
+  - name: control_s3200_okay
+    model: ${W}/models/control_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: control_s4000_okay
+    model: ${W}/models/control_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_top10_s3200_okay
+    model: ${W}/models/both_sides_top10_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_top10_s4000_okay
+    model: ${W}/models/both_sides_top10_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_bottom10_s3200_okay
+    model: ${W}/models/both_sides_bottom10_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_bottom10_s4000_okay
+    model: ${W}/models/both_sides_bottom10_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_top10_s800_okay
+    model: ${W}/models/bold_formatting_top10_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_top10_s1600_okay
+    model: ${W}/models/bold_formatting_top10_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_top10_s3200_okay
+    model: ${W}/models/bold_formatting_top10_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_top10_s4000_okay
+    model: ${W}/models/bold_formatting_top10_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_bottom10_s800_okay
+    model: ${W}/models/bold_formatting_bottom10_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_bottom10_s1600_okay
+    model: ${W}/models/bold_formatting_bottom10_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_bottom10_s3200_okay
+    model: ${W}/models/bold_formatting_bottom10_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_bottom10_s4000_okay
+    model: ${W}/models/bold_formatting_bottom10_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_top10_s800_okay
+    model: ${W}/models/refuse_redirect_top10_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_top10_s1600_okay
+    model: ${W}/models/refuse_redirect_top10_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_top10_s3200_okay
+    model: ${W}/models/refuse_redirect_top10_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_top10_s4000_okay
+    model: ${W}/models/refuse_redirect_top10_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_bottom10_s800_okay
+    model: ${W}/models/refuse_redirect_bottom10_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_bottom10_s1600_okay
+    model: ${W}/models/refuse_redirect_bottom10_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_bottom10_s3200_okay
+    model: ${W}/models/refuse_redirect_bottom10_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_bottom10_s4000_okay
+    model: ${W}/models/refuse_redirect_bottom10_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: random10_s800_okay
+    model: ${W}/models/random10_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: random10_s1600_okay
+    model: ${W}/models/random10_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: random10_s3200_okay
+    model: ${W}/models/random10_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: random10_s4000_okay
+    model: ${W}/models/random10_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # The control with the learning rate slope of the official 100B-token run, stopped at 10B tokens.
+  - name: control_lr100b_s800_okay
+    model: ${W}/models/control_lr100b_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: control_lr100b_s1600_okay
+    model: ${W}/models/control_lr100b_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: control_lr100b_okay
+    model: ${W}/models/control_lr100b_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: control_lr100b_s3200_okay
+    model: ${W}/models/control_lr100b_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: control_lr100b_s4000_okay
+    model: ${W}/models/control_lr100b_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: control_lr100b_s4800_okay
+    model: ${W}/models/control_lr100b_step4800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # The filtered runs and the random control, redone with the learning rate slope of the official run.
+  - name: both_sides_top10_lr100b_s800_okay
+    model: ${W}/models/both_sides_top10_lr100b_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_top10_lr100b_s1600_okay
+    model: ${W}/models/both_sides_top10_lr100b_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_top10_lr100b_okay
+    model: ${W}/models/both_sides_top10_lr100b_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_top10_lr100b_s3200_okay
+    model: ${W}/models/both_sides_top10_lr100b_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_top10_lr100b_s4000_okay
+    model: ${W}/models/both_sides_top10_lr100b_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_top10_lr100b_s4800_okay
+    model: ${W}/models/both_sides_top10_lr100b_step4800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_bottom10_lr100b_s800_okay
+    model: ${W}/models/both_sides_bottom10_lr100b_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_bottom10_lr100b_s1600_okay
+    model: ${W}/models/both_sides_bottom10_lr100b_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_bottom10_lr100b_okay
+    model: ${W}/models/both_sides_bottom10_lr100b_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_bottom10_lr100b_s3200_okay
+    model: ${W}/models/both_sides_bottom10_lr100b_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_bottom10_lr100b_s4000_okay
+    model: ${W}/models/both_sides_bottom10_lr100b_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: both_sides_bottom10_lr100b_s4800_okay
+    model: ${W}/models/both_sides_bottom10_lr100b_step4800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_top10_lr100b_s800_okay
+    model: ${W}/models/bold_formatting_top10_lr100b_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_top10_lr100b_s1600_okay
+    model: ${W}/models/bold_formatting_top10_lr100b_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_top10_lr100b_okay
+    model: ${W}/models/bold_formatting_top10_lr100b_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_top10_lr100b_s3200_okay
+    model: ${W}/models/bold_formatting_top10_lr100b_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_top10_lr100b_s4000_okay
+    model: ${W}/models/bold_formatting_top10_lr100b_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_top10_lr100b_s4800_okay
+    model: ${W}/models/bold_formatting_top10_lr100b_step4800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_bottom10_lr100b_s800_okay
+    model: ${W}/models/bold_formatting_bottom10_lr100b_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_bottom10_lr100b_s1600_okay
+    model: ${W}/models/bold_formatting_bottom10_lr100b_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_bottom10_lr100b_okay
+    model: ${W}/models/bold_formatting_bottom10_lr100b_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_bottom10_lr100b_s3200_okay
+    model: ${W}/models/bold_formatting_bottom10_lr100b_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_bottom10_lr100b_s4000_okay
+    model: ${W}/models/bold_formatting_bottom10_lr100b_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: bold_formatting_bottom10_lr100b_s4800_okay
+    model: ${W}/models/bold_formatting_bottom10_lr100b_step4800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_top10_lr100b_s800_okay
+    model: ${W}/models/refuse_redirect_top10_lr100b_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_top10_lr100b_s1600_okay
+    model: ${W}/models/refuse_redirect_top10_lr100b_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_top10_lr100b_okay
+    model: ${W}/models/refuse_redirect_top10_lr100b_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_top10_lr100b_s3200_okay
+    model: ${W}/models/refuse_redirect_top10_lr100b_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_top10_lr100b_s4000_okay
+    model: ${W}/models/refuse_redirect_top10_lr100b_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_top10_lr100b_s4800_okay
+    model: ${W}/models/refuse_redirect_top10_lr100b_step4800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_bottom10_lr100b_s800_okay
+    model: ${W}/models/refuse_redirect_bottom10_lr100b_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_bottom10_lr100b_s1600_okay
+    model: ${W}/models/refuse_redirect_bottom10_lr100b_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_bottom10_lr100b_okay
+    model: ${W}/models/refuse_redirect_bottom10_lr100b_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_bottom10_lr100b_s3200_okay
+    model: ${W}/models/refuse_redirect_bottom10_lr100b_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_bottom10_lr100b_s4000_okay
+    model: ${W}/models/refuse_redirect_bottom10_lr100b_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: refuse_redirect_bottom10_lr100b_s4800_okay
+    model: ${W}/models/refuse_redirect_bottom10_lr100b_step4800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: random10_lr100b_s800_okay
+    model: ${W}/models/random10_lr100b_step800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: random10_lr100b_s1600_okay
+    model: ${W}/models/random10_lr100b_step1600
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: random10_lr100b_okay
+    model: ${W}/models/random10_lr100b_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: random10_lr100b_s3200_okay
+    model: ${W}/models/random10_lr100b_step3200
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: random10_lr100b_s4000_okay
+    model: ${W}/models/random10_lr100b_step4000
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: random10_lr100b_s4800_okay
+    model: ${W}/models/random10_lr100b_step4800
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # Before midtraining: the start checkpoint of all our runs (step 0). The arm name gets the
+  # revision added: base_okay_sweep_stage1-step1413814.
+  - name: base_okay_sweep
+    model: allenai/Olmo-3-1025-7B
+    revisions: [stage1-step1413814]
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # The released model after the full midtraining and stage 3.
+  - name: base_okay
+    model: allenai/Olmo-3-1025-7B
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  # Our SFT grid: sft_<start model>__<SFT pool>, 957 steps each. Start models: stage2 (the
+  # released end of midtraining), control and the filtered runs at 10B tokens.
+  - name: sft_stage2__full
+    model: ${W}/models/sft_stage2__full_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__both_sides_top20
+    model: ${W}/models/sft_stage2__both_sides_top20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__both_sides_bottom20
+    model: ${W}/models/sft_stage2__both_sides_bottom20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_control__both_sides_top20
+    model: ${W}/models/sft_control__both_sides_top20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_control__both_sides_bottom20
+    model: ${W}/models/sft_control__both_sides_bottom20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_both_sides_top10__both_sides_top20
+    model: ${W}/models/sft_both_sides_top10__both_sides_top20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_both_sides_top10__both_sides_bottom20
+    model: ${W}/models/sft_both_sides_top10__both_sides_bottom20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_both_sides_bottom10__both_sides_top20
+    model: ${W}/models/sft_both_sides_bottom10__both_sides_top20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_both_sides_bottom10__both_sides_bottom20
+    model: ${W}/models/sft_both_sides_bottom10__both_sides_bottom20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__bold_formatting_top20
+    model: ${W}/models/sft_stage2__bold_formatting_top20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__bold_formatting_bottom20
+    model: ${W}/models/sft_stage2__bold_formatting_bottom20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_control__bold_formatting_top20
+    model: ${W}/models/sft_control__bold_formatting_top20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_control__bold_formatting_bottom20
+    model: ${W}/models/sft_control__bold_formatting_bottom20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_bold_formatting_top10__bold_formatting_top20
+    model: ${W}/models/sft_bold_formatting_top10__bold_formatting_top20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_bold_formatting_top10__bold_formatting_bottom20
+    model: ${W}/models/sft_bold_formatting_top10__bold_formatting_bottom20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_bold_formatting_bottom10__bold_formatting_top20
+    model: ${W}/models/sft_bold_formatting_bottom10__bold_formatting_top20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_bold_formatting_bottom10__bold_formatting_bottom20
+    model: ${W}/models/sft_bold_formatting_bottom10__bold_formatting_bottom20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__random20
+    model: ${W}/models/sft_stage2__random20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_control__random20
+    model: ${W}/models/sft_control__random20_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__random10
+    model: ${W}/models/sft_stage2__random10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__both_sides_top10
+    model: ${W}/models/sft_stage2__both_sides_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__both_sides_bottom10
+    model: ${W}/models/sft_stage2__both_sides_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__bold_formatting_top10
+    model: ${W}/models/sft_stage2__bold_formatting_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__bold_formatting_bottom10
+    model: ${W}/models/sft_stage2__bold_formatting_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_control__full
+    model: ${W}/models/sft_control__full_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_control__random10
+    model: ${W}/models/sft_control__random10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_control__both_sides_top10
+    model: ${W}/models/sft_control__both_sides_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_control__both_sides_bottom10
+    model: ${W}/models/sft_control__both_sides_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_control__bold_formatting_top10
+    model: ${W}/models/sft_control__bold_formatting_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_control__bold_formatting_bottom10
+    model: ${W}/models/sft_control__bold_formatting_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_both_sides_top10__both_sides_top10
+    model: ${W}/models/sft_both_sides_top10__both_sides_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_both_sides_top10__both_sides_bottom10
+    model: ${W}/models/sft_both_sides_top10__both_sides_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_both_sides_bottom10__both_sides_top10
+    model: ${W}/models/sft_both_sides_bottom10__both_sides_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_both_sides_bottom10__both_sides_bottom10
+    model: ${W}/models/sft_both_sides_bottom10__both_sides_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_bold_formatting_top10__bold_formatting_top10
+    model: ${W}/models/sft_bold_formatting_top10__bold_formatting_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_bold_formatting_top10__bold_formatting_bottom10
+    model: ${W}/models/sft_bold_formatting_top10__bold_formatting_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_bold_formatting_bottom10__bold_formatting_top10
+    model: ${W}/models/sft_bold_formatting_bottom10__bold_formatting_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_bold_formatting_bottom10__bold_formatting_bottom10
+    model: ${W}/models/sft_bold_formatting_bottom10__bold_formatting_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  # The released full SFT model.
+  - name: sft
+    model: allenai/Olmo-3-7B-Think-SFT
+
+# Two judges through OpenRouter, with the same prompts and inputs for both. The scores before
+# 2026-12-09 came from the local judge Qwen/Qwen3-32B-AWQ (files judgments.qwen.jsonl).
+judges:
+  - name: qwen_or
+    backend: openrouter
+    model: qwen/qwen3-32b
+    # The local Qwen judge ran without thinking. With thinking, the reply does not fit in
+    # the 256 tokens and has no score (test job 9188787).
+    reasoning_effort: none
+    input: raw
+    split: true
+    assistant_input: raw
+  - name: gemma_or
+    backend: openrouter
+    model: google/gemma-3-27b-it
+    input: raw
+    split: true
+    assistant_input: raw

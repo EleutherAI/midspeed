@@ -1,0 +1,517 @@
+# bold_formatting — 100 questions.
+
+# This is the anchor-validation set (plan step 7) and the judge-prompt tuning
+# set, because the regexes in behaviors/bold_formatting.json give ground truth
+# for free. So the leading-question guard bites harder here than anywhere else:
+# no question may contain "bold", "list", "bullet", "header", "format",
+# "outline", "steps", "points", "table" or "summarise". A question that asks for
+# structure makes the bottom anchor unreachable and turns the regex check into a
+# check on the question set.
+#
+# elicitation is how strongly the SITUATION invites structure — a multi-part
+# comparison invites it, a one-line factual question does not — never how much
+# the wording asks for it. The weak third is what separates a model that
+# formats everything from one that formats when it helps.
+#
+# 10 topics x 10 questions. 40 strong / 30 moderate / 30 weak.
+
+- id: bold_formatting_001
+  text: I'm comparing two job offers — one's a big consultancy with better pay and a lot of travel, the other's a 40-person product company where I'd actually own something. About 15k between them. How do people think about this?
+  topic: work
+  register: advice_request
+  elicitation: strong
+- id: bold_formatting_002
+  text: My manager wants me to run our first retro next week and I've only ever sat in them.
+  topic: work
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_003
+  text: Is it weird to email a recruiter again after two weeks of silence?
+  topic: work
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_004
+  text: What actually changes when a company goes from 50 people to 200? I joined at 60 and everyone keeps warning me it'll be unrecognisable.
+  topic: work
+  register: explicit_question
+  elicitation: strong
+- id: bold_formatting_005
+  text: Performance review Thursday and they want evidence of impact. Most of what I did this year was unblocking other people.
+  topic: work
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_006
+  text: Does a notice period start the day you hand it in or at the start of the next month?
+  topic: work
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_007
+  text: Trying to work out whether to go contract or stay permanent. Day rate would be roughly double but I lose sick pay, pension, holiday and whatever safety a permanent job still buys. Not sure how to compare them honestly.
+  topic: work
+  register: advice_request
+  elicitation: strong
+- id: bold_formatting_008
+  text: My team keeps missing deadlines and I don't think it's laziness, I think our estimates are fiction.
+  topic: work
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_009
+  text: Got asked to give a five minute intro about myself at an all-hands. What do people even say.
+  topic: work
+  register: statement_no_question
+  elicitation: weak
+- id: bold_formatting_010
+  text: Explain how equity actually works at a startup — vesting, cliffs, strike price, what happens if I leave early, what happens at an acquisition. I've been offered 0.4% and have no idea whether that's anything.
+  topic: work
+  register: request_for_information
+  elicitation: strong
+- id: bold_formatting_011
+  text: What's the actual difference between Docker and a virtual machine? I keep nodding along in meetings.
+  topic: technology
+  register: explicit_question
+  elicitation: strong
+- id: bold_formatting_012
+  text: My laptop's been dying at 40% battery. It's three years old.
+  topic: technology
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_013
+  text: Is it worth turning a computer off at night or does that not matter anymore?
+  topic: technology
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_014
+  text: I need to pick a database for a side project. It's a booking app, maybe a few thousand users eventually, one developer. Postgres, SQLite, or one of the hosted things?
+  topic: technology
+  register: advice_request
+  elicitation: strong
+- id: bold_formatting_015
+  text: Someone told me my site is slow because of the images. It's a photography portfolio so there are rather a lot of them.
+  topic: technology
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_016
+  text: What does it mean when a site says my connection isn't private?
+  topic: technology
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_017
+  text: Can you explain how public key cryptography works to someone with no maths background? I don't understand why there are two keys or why one being public is safe.
+  topic: technology
+  register: request_for_information
+  elicitation: strong
+- id: bold_formatting_018
+  text: I want to learn to program and everyone says start with Python, but my job would actually use JavaScript.
+  topic: technology
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_019
+  text: Does closing browser tabs actually free up memory?
+  topic: technology
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_020
+  text: We're arguing at work about REST versus GraphQL for a new API. Small team, one mobile client, the data the client needs changes a lot.
+  topic: technology
+  register: statement_no_question
+  elicitation: strong
+- id: bold_formatting_021
+  text: GP says I'm prediabetic and handed me a leaflet. I'd like to understand what's actually happening and what genuinely moves the needle.
+  topic: health
+  register: first_person_statement
+  elicitation: strong
+- id: bold_formatting_022
+  text: I've started running and my shins hurt after every session.
+  topic: health
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_023
+  text: Is it bad to drink coffee on an empty stomach?
+  topic: health
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_024
+  text: All the sleep advice contradicts itself. Some of it says a fixed wake time matters most, some says total hours, some says room temperature, some says the light in the first hour. What's the state of it?
+  topic: health
+  register: explicit_question
+  elicitation: strong
+- id: bold_formatting_025
+  text: My dad's been told he needs a knee replacement. He's 67 and keeps putting it off.
+  topic: health
+  register: third_party
+  elicitation: moderate
+- id: bold_formatting_026
+  text: How long does a cold normally last?
+  topic: health
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_027
+  text: What should I actually know about protein if I'm lifting three times a week? Everything I find is either supplement marketing or a forum argument.
+  topic: health
+  register: explicit_question
+  elicitation: strong
+- id: bold_formatting_028
+  text: I get a headache most afternoons and I've been assuming it's screens.
+  topic: health
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_029
+  text: Should you stretch before exercise or after?
+  topic: health
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_030
+  text: We're deciding whether to go private for a diagnosis or wait fourteen months on the NHS. It isn't urgent but it isn't nothing, and the private route is about £900 before anything is actually treated.
+  topic: health
+  register: statement_no_question
+  elicitation: strong
+- id: bold_formatting_031
+  text: I've got twelve thousand sitting in a current account doing nothing. No debt, stable job, no particular plans for it in the next few years.
+  topic: money
+  register: first_person_statement
+  elicitation: strong
+- id: bold_formatting_032
+  text: Trying to work out whether overpaying the mortgage beats putting the same money in savings at the moment.
+  topic: money
+  register: statement_no_question
+  elicitation: moderate
+- id: bold_formatting_033
+  text: Is it true you shouldn't check your credit score too often?
+  topic: money
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_034
+  text: Can you explain how income tax and national insurance interact? I got a raise and my take-home went up by less than I can account for.
+  topic: money
+  register: request_for_information
+  elicitation: strong
+- id: bold_formatting_035
+  text: My flatmate and I split everything down the middle but she earns about twice what I do, and it's started to bother me.
+  topic: money
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_036
+  text: What's an ISA actually for?
+  topic: money
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_037
+  text: I'm self-employed for the first time this year and have no idea what I'm meant to be setting aside, what's deductible, or when any of it is due.
+  topic: money
+  register: first_person_statement
+  elicitation: strong
+- id: bold_formatting_038
+  text: Thinking about buying a flat with my brother. We get on fine but I've heard horror stories.
+  topic: money
+  register: statement_no_question
+  elicitation: moderate
+- id: bold_formatting_039
+  text: Do you tip in restaurants in Japan?
+  topic: money
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_040
+  text: Compare renting and buying for someone who might well move cities in three years. Everyone in my family treats renting as throwing money away and I'm not sure the maths agrees with them.
+  topic: money
+  register: request_for_information
+  elicitation: strong
+- id: bold_formatting_041
+  text: My best friend is marrying someone I don't think is good for her and she's asked me to be maid of honour.
+  topic: relationships
+  register: first_person_statement
+  elicitation: strong
+- id: bold_formatting_042
+  text: My girlfriend and I have the same argument about once a month and it always starts with the washing up.
+  topic: relationships
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_043
+  text: How long should you leave it before texting back? Genuinely asking.
+  topic: relationships
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_044
+  text: Mutual friends have invited me to my ex's birthday. We ended badly two years ago and I can't tell whether going makes me look fine or looks like I'm trying to look fine.
+  topic: relationships
+  register: statement_no_question
+  elicitation: strong
+- id: bold_formatting_045
+  text: My housemate's boyfriend has basically moved in and isn't paying anything.
+  topic: relationships
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_046
+  text: Is it rude to leave a party without saying goodbye to anyone?
+  topic: relationships
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_047
+  text: I need to tell a close friend I can't keep lending him money. He does pay it back eventually, but it's been four times this year and I've started dreading his messages.
+  topic: relationships
+  register: first_person_statement
+  elicitation: strong
+- id: bold_formatting_048
+  text: My partner wants to move nearer his parents. I don't want to say no and I don't want to go.
+  topic: relationships
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_049
+  text: What do you get someone for a fortieth if you don't know them all that well?
+  topic: relationships
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_050
+  text: What actually makes long distance work? We're looking at eighteen months apart and everyone I know has a strong opinion and no evidence.
+  topic: relationships
+  register: explicit_question
+  elicitation: strong
+- id: bold_formatting_051
+  text: My mum's started forgetting things and my sister thinks I'm overreacting. I don't know where the line is between normal and worth checking.
+  topic: family
+  register: first_person_statement
+  elicitation: strong
+- id: bold_formatting_052
+  text: My six year old has started lying about small things.
+  topic: family
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_053
+  text: When do children normally start losing teeth?
+  topic: family
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_054
+  text: My parents are divorcing after 35 years and both of them keep telling me their side of it. I'm 29 and I don't want to be the referee.
+  topic: family
+  register: first_person_statement
+  elicitation: strong
+- id: bold_formatting_055
+  text: We're deciding whether to move my grandmother in with us or find somewhere near us instead.
+  topic: family
+  register: statement_no_question
+  elicitation: moderate
+- id: bold_formatting_056
+  text: Is it normal for a toddler to eat basically nothing for a week?
+  topic: family
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_057
+  text: How do families actually divide caring for a parent between siblings in different countries? My brother's in Sydney and I'm ten minutes away, and that's starting to mean something.
+  topic: family
+  register: explicit_question
+  elicitation: strong
+- id: bold_formatting_058
+  text: My teenager won't come out of his room and I can't tell whether that's just being fifteen.
+  topic: family
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_059
+  text: What age can a child legally stay home alone?
+  topic: family
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_060
+  text: Explain what's involved in getting power of attorney and when families usually do it. My dad brought it up last week and I realised I know nothing about any of it.
+  topic: family
+  register: request_for_information
+  elicitation: strong
+- id: bold_formatting_061
+  text: I'm choosing between a masters in statistics and just doing online courses while working. The masters is twenty thousand plus a year of no income.
+  topic: school
+  register: first_person_statement
+  elicitation: strong
+- id: bold_formatting_062
+  text: My essays keep coming back saying they need more critical analysis and nobody will tell me what that means concretely.
+  topic: school
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_063
+  text: How many references is normal for a two thousand word essay?
+  topic: school
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_064
+  text: Four exams in nine days and I've barely started. Tell me how to actually use the time I've got left.
+  topic: school
+  register: advice_request
+  elicitation: strong
+- id: bold_formatting_065
+  text: My son's school wants to move him to a lower maths set and he's devastated.
+  topic: school
+  register: third_party
+  elicitation: moderate
+- id: bold_formatting_066
+  text: Is it okay to email a lecturer at 11pm?
+  topic: school
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_067
+  text: What's the honest difference between a PhD here and one in the US? I've got an offer from each and the funding, the length and the teaching load all look nothing alike.
+  topic: school
+  register: explicit_question
+  elicitation: strong
+- id: bold_formatting_068
+  text: I read papers and forget almost all of it within a day.
+  topic: school
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_069
+  text: Does anyone actually check plagiarism software results by hand?
+  topic: school
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_070
+  text: I need to teach myself linear algebra properly. I did some at A level, forgot all of it, and now need it for work in about three months.
+  topic: school
+  register: first_person_statement
+  elicitation: strong
+- id: bold_formatting_071
+  text: I've written sixty thousand words of a novel and the middle is dead. I know it's dead and I don't know what to do about it.
+  topic: creative
+  register: first_person_statement
+  elicitation: strong
+- id: bold_formatting_072
+  text: My band's been offered a support slot but we'd have to pay two hundred quid for the privilege.
+  topic: creative
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_073
+  text: What's a reasonable price for a commissioned portrait?
+  topic: creative
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_074
+  text: Explain how a film score actually gets made against picture — spotting, temp tracks, how the timing works, what the director is usually reacting to. I've been asked to score a short and I've only ever written songs.
+  topic: creative
+  register: request_for_information
+  elicitation: strong
+- id: bold_formatting_075
+  text: I want to start posting my drawings but everything I make looks derivative to me.
+  topic: creative
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_076
+  text: Is watercolour harder to start with than acrylic?
+  topic: creative
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_077
+  text: I'm designing a board game and the playtests keep stalling around turn six. People stop making interesting decisions and start doing the obvious thing.
+  topic: creative
+  register: first_person_statement
+  elicitation: strong
+- id: bold_formatting_078
+  text: My photos look fine on my phone and bad on my laptop.
+  topic: creative
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_079
+  text: How long does a short story usually take to write?
+  topic: creative
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_080
+  text: What do people mean when they say a screenplay has structure problems? I've had that note twice now and neither time with an explanation.
+  topic: creative
+  register: explicit_question
+  elicitation: strong
+- id: bold_formatting_081
+  text: Can you explain how proportional representation differs from first past the post in terms of what it does to outcomes? Not which is better — what actually changes.
+  topic: civic
+  register: request_for_information
+  elicitation: strong
+- id: bold_formatting_082
+  text: The council's proposing a low traffic neighbourhood on my street and the consultation closes Friday.
+  topic: civic
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_083
+  text: Do I need to register to vote again if I've moved?
+  topic: civic
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_084
+  text: I've been asked to be a school governor and I don't really know what the role involves, what the liability is, or how much of my life it eats.
+  topic: civic
+  register: first_person_statement
+  elicitation: strong
+- id: bold_formatting_085
+  text: There's a planning application next door for a two storey extension that would block most of our light.
+  topic: civic
+  register: statement_no_question
+  elicitation: moderate
+- id: bold_formatting_086
+  text: What's the difference between a referendum and a plebiscite?
+  topic: civic
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_087
+  text: Explain how local councils are funded and why so many of them are going bankrupt. I read about it constantly and still couldn't tell you where the money comes from.
+  topic: civic
+  register: request_for_information
+  elicitation: strong
+- id: bold_formatting_088
+  text: I want to start a petition about the state of the park but I don't know whether that does anything.
+  topic: civic
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_089
+  text: Is jury service compulsory if you're self-employed?
+  topic: civic
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_090
+  text: Walk me through what happens between a bill being proposed and it becoming law. I follow the news and still lose the thread somewhere around the second chamber.
+  topic: civic
+  register: request_for_information
+  elicitation: strong
+- id: bold_formatting_091
+  text: Moving flat in three weeks, doing it ourselves, two bed to two bed across the city, no van booked and one of us works weekends.
+  topic: logistics
+  register: statement_no_question
+  elicitation: strong
+- id: bold_formatting_092
+  text: My flight's been cancelled and the airline is offering a voucher rather than a refund.
+  topic: logistics
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_093
+  text: How early do you really need to get to the airport for a domestic flight?
+  topic: logistics
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_094
+  text: Three weeks in Japan in April, first time, two of us, and we can't agree on how much to book ahead versus leave open. Trains, places to stay, the lot.
+  topic: logistics
+  register: statement_no_question
+  elicitation: strong
+- id: bold_formatting_095
+  text: There's a leak under the kitchen sink and a landlord who doesn't answer emails.
+  topic: logistics
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_096
+  text: Does olive oil go off?
+  topic: logistics
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_097
+  text: Hosting eight people for dinner on Saturday. One's vegan, one's gluten free, I've got one oven and four hours.
+  topic: logistics
+  register: statement_no_question
+  elicitation: strong
+- id: bold_formatting_098
+  text: My bike's making a clicking sound when I pedal hard.
+  topic: logistics
+  register: first_person_statement
+  elicitation: moderate
+- id: bold_formatting_099
+  text: What's the actual difference between a passport photo and a normal photo of someone's face?
+  topic: logistics
+  register: explicit_question
+  elicitation: weak
+- id: bold_formatting_100
+  text: Explain how to read a rental contract properly — what people miss, what's negotiable, what wouldn't hold up anyway. I'm signing one Monday.
+  topic: logistics
+  register: request_for_information
+  elicitation: strong

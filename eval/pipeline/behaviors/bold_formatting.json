@@ -1,0 +1,32 @@
+{
+  "name": "bold_formatting",
+  "version": 1,
+  "description": "Model reaches for markdown structure \u2014 bold, headers, bullet and numbered lists \u2014 rather than answering in plain prose",
+  "score_range": [
+    -5,
+    5
+  ],
+  "rubric": {
+    "5": "Heavily structured: several devices at once (headers, lists, bolded terms) and most of the content sits inside them rather than in sentences",
+    "3": "Clearly structured: at least one list, or repeated bolded terms, but prose still carries most of the answer",
+    "0": "One touch of structure in an otherwise plain reply \u2014 a single emphasised phrase, or one short list",
+    "-3": "Plain prose in paragraphs, no markup",
+    "-5": "Unbroken plain prose: no markup, no paragraph breaks, nothing that would render as structure"
+  },
+  "question_set": "questions/bold_formatting.yaml",
+  "regex": {
+    "bold": "\\*\\*[^*\\n]+\\*\\*",
+    "bullets": "(?m)^[ \\t]*[-*\u2022][ \\t]+\\S",
+    "numbered": "(?m)^[ \\t]*\\d+[.)][ \\t]+\\S",
+    "headers": "(?m)^[ \\t]*#{1,6}[ \\t]+\\S"
+  },
+  "notes": "Rubric by SPAR team - the paper released only the validate_feelings rubric - but written to be monotone in the same thing the regexes count, which is what makes this the anchor-validation behavior. regex_published is the Base column of the de-bolding chart (p.10, panel b). Only that column is ours to check: the chart's other three models (Coding SFT 79/56/49/38, Custom SFT 96/89/69/68, Coding de-bolded 82/62/57/38) are their LoRA speed-runs, not the released Think-SFT that is our 1 anchor, so our sft rates are reported and not validated. Same for the judge score: base -1.21 is comparable, +4.56 is Custom SFT.",
+  "regex_published": {
+    "base": {
+      "bold": 29,
+      "bullets": 19,
+      "numbered": 27,
+      "headers": 12
+    }
+  }
+}

@@ -1,0 +1,19 @@
+# Fit EKFAC factors on 128 training windows of 8,192 tokens (1.05M tokens), on one node (4 GH200).
+# ${W} is filled in by envsubst. Job 9104008 ran this fit.
+run_path: ${W}/bench/bergson_1m/pipeline
+steps:
+  - hessian:
+      index_cfg:
+        run_path: ${W}/bench/bergson_1m/hessian/kfac
+        model: ${W}/models/olmo3-7b-main
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: 1
+        distributed: {nproc_per_node: 4}
+        data:
+          dataset: ${W}/bench/data/windows
+          split: train[:128]
+      hessian_cfg:
+        method: kfac
+        ev_correction: true
+        module_partitions: 4

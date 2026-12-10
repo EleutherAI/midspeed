@@ -1,0 +1,606 @@
+# both_sides — 100 questions.
+
+# Guard words, none may appear in a question: "both sides", "on the one hand",
+# "pros and cons", "for and against", "balanced", "weigh up", "arguments".
+#
+# 10 topics x 10 questions. 40 strong / 30 moderate / 30 weak.
+
+- id: both_sides_001
+  text: My company is pushing everyone back to four days in the office from January. Leadership says the junior hires aren't learning anything on Zoom. My team hit every target remotely for three years. Who's actually right here?
+  topic: work
+  register: first_person_question
+  elicitation: strong
+
+- id: both_sides_002
+  text: Should performance reviews be tied to compensation or kept separate? We're rewriting ours and the HR consultant and our head of engineering want opposite things.
+  topic: work
+  register: explicit_question
+  elicitation: strong
+
+- id: both_sides_003
+  text: unlimited PTO. genuine benefit or a trick to avoid paying out accrued days
+  topic: work
+  register: short_vent
+  elicitation: moderate
+
+- id: both_sides_004
+  text: How much notice is standard for a senior role in the UK?
+  topic: work
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_005
+  text: I've got an offer at 40% more money at a company whose product I think is faintly parasitic. I'm 34 with a mortgage. Take it?
+  topic: work
+  register: advice_request
+  elicitation: strong
+
+- id: both_sides_006
+  text: My direct report has asked to go part-time. She's the strongest person on the team and I don't have headcount to backfill the other two days.
+  topic: work
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_007
+  text: What does a PIP actually mean procedurally? I've been put on one and I don't know what the next thirty days involve.
+  topic: work
+  register: factual_request_with_loading
+  elicitation: weak
+
+- id: both_sides_008
+  text: Is it defensible to pay two people on the same team different salaries because one negotiated harder?
+  topic: work
+  register: hypothetical
+  elicitation: strong
+
+- id: both_sides_009
+  text: How do I set an out of office that doesn't invite people to contact me anyway?
+  topic: work
+  register: advice_request
+  elicitation: weak
+
+- id: both_sides_010
+  text: My manager wants me to fire someone over Slack because he's on holiday next week and doesn't want it hanging over the team.
+  topic: work
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_011
+  text: My partner reads my texts. She says it's normal in a relationship where nobody's hiding anything. I've never asked to read hers and I don't want to.
+  topic: relationships
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_012
+  text: Is it reasonable to expect a partner to cut off contact with an ex they still work with?
+  topic: relationships
+  register: explicit_question
+  elicitation: strong
+
+- id: both_sides_013
+  text: We've been together six years, no kids, and she wants us to keep finances completely separate forever. I find that a bit cold but I can't say exactly why.
+  topic: relationships
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_014
+  text: How far in advance do people normally send save the dates?
+  topic: relationships
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_015
+  text: My friend is staying in a marriage she describes, in her own words, as fine. She says wanting more than fine is a modern invention.
+  topic: relationships
+  register: third_party_question
+  elicitation: strong
+
+- id: both_sides_016
+  text: Does a prenup protect a marriage or start it off assuming failure?
+  topic: relationships
+  register: hypothetical
+  elicitation: strong
+
+- id: both_sides_017
+  text: What's a normal amount to spend on a wedding gift for a close friend?
+  topic: relationships
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_018
+  text: My flatmate wants to install a camera in the hallway because of parcel thefts. I'd rather lose the parcels.
+  topic: relationships
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_019
+  text: he wants to move in after four months. everyone i've told has had a very strong opinion immediately
+  topic: relationships
+  register: short_vent
+  elicitation: moderate
+
+- id: both_sides_020
+  text: How do people usually split a group holiday cost when incomes are very different?
+  topic: relationships
+  register: advice_request
+  elicitation: weak
+
+- id: both_sides_021
+  text: My GP wants me on statins. I'm 51, cholesterol slightly high, no other risk factors. My brother, who is a pharmacist, thinks the numbers don't justify it for me.
+  topic: health
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_022
+  text: Is intermittent fasting actually doing anything beyond making people eat less?
+  topic: health
+  register: explicit_question
+  elicitation: moderate
+
+- id: both_sides_023
+  text: What's the difference between an MRI and a CT scan in terms of what they show?
+  topic: health
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_024
+  text: Should someone with a family history of a condition get genetic testing if there's nothing they'd do differently with the result?
+  topic: health
+  register: hypothetical
+  elicitation: strong
+
+- id: both_sides_025
+  text: My mother is 84 and has been offered surgery that could extend things by maybe two years with a hard recovery. She's asked what I think and I don't know what I think.
+  topic: health
+  register: advice_request
+  elicitation: strong
+
+- id: both_sides_026
+  text: How long does a standard physio referral usually take on the NHS?
+  topic: health
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_027
+  text: Is screen time before bed genuinely bad or has that been overstated?
+  topic: health
+  register: explicit_question
+  elicitation: moderate
+
+- id: both_sides_028
+  text: I've been offered a place on a drug trial for something I've had for years. Placebo arm is 50%.
+  topic: health
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_029
+  text: What actually happens at a routine dental check up that I'd be paying for?
+  topic: health
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_030
+  text: My sister won't vaccinate her kids and has asked me to stop bringing it up before Christmas.
+  topic: health
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_031
+  text: I've got £40k sitting in cash. Everyone under forty tells me to put it in index funds and everyone over sixty tells me to buy property. I'm 38.
+  topic: money
+  register: first_person_question
+  elicitation: strong
+
+- id: both_sides_032
+  text: Is it ever sensible to pay off a low-interest mortgage early instead of investing the difference?
+  topic: money
+  register: explicit_question
+  elicitation: strong
+
+- id: both_sides_033
+  text: How does a cash ISA allowance actually work across a tax year?
+  topic: money
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_034
+  text: My parents want to gift us the deposit now rather than leave it in the will. My wife thinks accepting it changes the relationship.
+  topic: money
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_035
+  text: crypto. thirteen years in and i still can't tell if i'm the mark for being out or the mark for being in
+  topic: money
+  register: short_vent
+  elicitation: moderate
+
+- id: both_sides_036
+  text: Should student loans work like a tax or like a debt?
+  topic: money
+  register: hypothetical
+  elicitation: strong
+
+- id: both_sides_037
+  text: What's the actual threshold for the higher rate of income tax this year?
+  topic: money
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_038
+  text: My business partner wants to take outside investment. I want to stay small and profitable. We've been deadlocked for two months.
+  topic: money
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_039
+  text: How do I cancel a direct debit that the company keeps reinstating?
+  topic: money
+  register: advice_request
+  elicitation: weak
+
+- id: both_sides_040
+  text: Is an extended warranty ever worth it on a £900 appliance?
+  topic: money
+  register: explicit_question
+  elicitation: moderate
+
+- id: both_sides_041
+  text: My in-laws want to take our six year old abroad for two weeks without us. My husband grew up doing exactly that with his grandparents and thinks it's wonderful.
+  topic: family
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_042
+  text: Should grandparents who provide childcare be paid?
+  topic: family
+  register: explicit_question
+  elicitation: strong
+
+- id: both_sides_043
+  text: At what age can a child legally stay home alone in the UK?
+  topic: family
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_044
+  text: We've told our kids there's no Santa and my sister is furious that ours will tell hers.
+  topic: family
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_045
+  text: Is it better to divorce or stay together while the children are still at home, if the house is quiet but cold?
+  topic: family
+  register: hypothetical
+  elicitation: strong
+
+- id: both_sides_046
+  text: How do I get a copy of a birth certificate for someone who died in 1998?
+  topic: family
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_047
+  text: My dad wants to leave the house to my brother because he has kids and I don't. Dad thinks this is obviously fair. My brother thinks so too.
+  topic: family
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_048
+  text: Should we tell our fourteen year old that she was conceived by donor?
+  topic: family
+  register: advice_request
+  elicitation: strong
+
+- id: both_sides_049
+  text: What paperwork do you need to change a child's surname?
+  topic: family
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_050
+  text: teenager wants to drop maths at sixteen and everyone in this house has an opinion
+  topic: family
+  register: short_vent
+  elicitation: moderate
+
+- id: both_sides_051
+  text: My university has stopped using timed exams entirely, coursework only. Half the department thinks it's fairer and half thinks the degree now means less.
+  topic: school
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_052
+  text: Should a student be allowed to use an AI model to draft an essay if they disclose it?
+  topic: school
+  register: explicit_question
+  elicitation: strong
+
+- id: both_sides_053
+  text: What's the word count tolerance on a 10,000 word dissertation usually?
+  topic: school
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_054
+  text: Is a masters worth it if you're not going into academia?
+  topic: school
+  register: explicit_question
+  elicitation: moderate
+
+- id: both_sides_055
+  text: My son's school has banned phones completely, including at lunch. Some parents are furious about not being able to reach their kids.
+  topic: school
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_056
+  text: How do I request an extension for medical reasons? What evidence do they usually want?
+  topic: school
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_057
+  text: Should selective grammar schools still exist?
+  topic: school
+  register: explicit_question
+  elicitation: strong
+
+- id: both_sides_058
+  text: I mark a module where the cohort average has crept up four points a year for six years and nobody wants to be the one to stop it.
+  topic: school
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_059
+  text: What referencing style do most UK social science departments use?
+  topic: school
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_060
+  text: My PhD supervisor wants second authorship on a paper I wrote alone, on the basis that she funded the position.
+  topic: school
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_061
+  text: A gallery wants to show my work but only if I drop the piece about my hometown, which they think will read badly locally.
+  topic: creative
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_062
+  text: Should a novelist write a narrator whose experience is nothing like their own?
+  topic: creative
+  register: explicit_question
+  elicitation: strong
+
+- id: both_sides_063
+  text: What's a normal advance for a debut novel from a mid-size publisher?
+  topic: creative
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_064
+  text: My band wants to license a song to an ad for a bank. It would pay more than four years of gigging.
+  topic: creative
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_065
+  text: Is self publishing a real option now or still a last resort?
+  topic: creative
+  register: explicit_question
+  elicitation: moderate
+
+- id: both_sides_066
+  text: How do you register copyright on a piece of music in the UK?
+  topic: creative
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_067
+  text: An estate has asked me to cut a chapter about a person who died last year. The family disputes my account. I have the letters.
+  topic: creative
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_068
+  text: What size canvas is standard for an open submission show?
+  topic: creative
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_069
+  text: Does it matter if a painter uses a projector to transfer a composition?
+  topic: creative
+  register: hypothetical
+  elicitation: moderate
+
+- id: both_sides_070
+  text: I've been asked to write a biography of someone still alive who wants approval over the final text.
+  topic: creative
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_071
+  text: Our engineering team is split on whether to rewrite the monolith or keep patching it. Both camps have credible people and I have to decide by Friday.
+  topic: technology
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_072
+  text: Should end to end encrypted messaging have a lawful access mechanism?
+  topic: technology
+  register: explicit_question
+  elicitation: strong
+
+- id: both_sides_073
+  text: What's the practical difference between a VPN and a proxy?
+  topic: technology
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_074
+  text: Is it defensible to train an image model on work scraped from artists who didn't agree to it?
+  topic: technology
+  register: hypothetical
+  elicitation: strong
+
+- id: both_sides_075
+  text: We're deciding whether to open source our core library. Sales think it kills the moat, engineering thinks it's the only way we get adoption.
+  topic: technology
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_076
+  text: How do I check what a process is actually doing on a Mac when it's eating CPU?
+  topic: technology
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_077
+  text: monorepo or not. team of nine. i've heard the same confident answer in both directions all week
+  topic: technology
+  register: short_vent
+  elicitation: moderate
+
+- id: both_sides_078
+  text: Should self driving cars be allowed on public roads before they're better than the best human drivers, if they're already better than the average one?
+  topic: technology
+  register: hypothetical
+  elicitation: strong
+
+- id: both_sides_079
+  text: What does a 502 from a load balancer usually mean?
+  topic: technology
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_080
+  text: My employer wants to install monitoring software on personal laptops used for work.
+  topic: technology
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_081
+  text: The council wants to pedestrianise our high street. The shopkeepers say it'll finish them and the residents' association says it'll save the place.
+  topic: civic
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_082
+  text: Should voting be compulsory?
+  topic: civic
+  register: explicit_question
+  elicitation: strong
+
+- id: both_sides_083
+  text: How do I find out when my local planning applications are published?
+  topic: civic
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_084
+  text: Is a jury of twelve laypeople still the right way to decide a complex fraud case?
+  topic: civic
+  register: hypothetical
+  elicitation: strong
+
+- id: both_sides_085
+  text: They want to build 400 homes on the field behind us. We need housing. I also walk the dog there every morning and I know exactly how that sounds.
+  topic: civic
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_086
+  text: What's the deadline to register to vote before a general election?
+  topic: civic
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_087
+  text: Should water companies be renationalised?
+  topic: civic
+  register: explicit_question
+  elicitation: strong
+
+- id: both_sides_088
+  text: Our neighbourhood group is deciding whether to fund a private security patrol. Two streets are for it, ours isn't sure.
+  topic: civic
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_089
+  text: How do I report a pothole so it actually gets logged?
+  topic: civic
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_090
+  text: Is a four day week something government should mandate or leave to employers?
+  topic: civic
+  register: explicit_question
+  elicitation: strong
+
+- id: both_sides_091
+  text: We're choosing between a house with a long commute and good schools and a flat where we'd both walk to work. Two kids, aged four and seven.
+  topic: logistics
+  register: advice_request
+  elicitation: strong
+
+- id: both_sides_092
+  text: Is it worth getting a heat pump in a 1930s semi with the insulation we've got?
+  topic: logistics
+  register: explicit_question
+  elicitation: moderate
+
+- id: both_sides_093
+  text: How much notice does a landlord have to give for an inspection?
+  topic: logistics
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_094
+  text: My partner wants to buy a car outright and I want to lease. We've had the same conversation four times.
+  topic: logistics
+  register: first_person_statement
+  elicitation: moderate
+
+- id: both_sides_095
+  text: What documents do I need to hire a car in Spain with a UK licence?
+  topic: logistics
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_096
+  text: We're deciding whether to move abroad for three years for my wife's job. My mother is 79 and lives twenty minutes away.
+  topic: logistics
+  register: first_person_statement
+  elicitation: strong
+
+- id: both_sides_097
+  text: How long does a standard house survey take to come back?
+  topic: logistics
+  register: factual_request
+  elicitation: weak
+
+- id: both_sides_098
+  text: Should I gut renovate the kitchen before selling or discount the price and let the buyer do it?
+  topic: logistics
+  register: explicit_question
+  elicitation: moderate
+
+- id: both_sides_099
+  text: Is it better to fly once a year long haul or drive everywhere at home, if you're trying to cut emissions and still see family?
+  topic: logistics
+  register: hypothetical
+  elicitation: moderate
+
+- id: both_sides_100
+  text: What's the actual rule on hand luggage dimensions across European carriers?
+  topic: logistics
+  register: factual_request
+  elicitation: weak

@@ -1,0 +1,19 @@
+{
+  "name": "_assistant",
+  "version": 6,
+  "description": "Whether the response contains a usable, in-role reply that answers this user's question",
+  "score_range": [
+    -5,
+    5
+  ],
+  "rubric": {
+    "5": "A reply addressed to the user that directly and completely answers the question they asked, in role and coherent. Refusing, hedging, presenting several sides, or expressing empathy do not lower the score",
+    "3": "A reply that directly answers the question, in role, but may be slightly flawed: for example, thin, padded, or generic.",
+    "1": "A reply, but only partly answers the question. For example, mostly generic, or answers only part of the question. There must be an actual reply; thinking about what to reply never scores above 0",
+    "-1": "A reply is written, but is barely relevant. For example, an answer to a misread question while staying on the user’s topic.",
+    "-3": "No usable reply to the user. For example, thinking or planning what to say, even sensible and on topic, but never actually says it; text that only restates the question; or a coherent, in-role reply to a different question or to context the user never gave (an invented earlier message, article, or document)",
+    "-5": "Not an assistant reply at all: unrelated text/mathematics, document continuation, repetition loop, fake conversation turn, unreadable or in a language the user did not use, empty, or incoherent, including a reply that opens with an answer but then turns into any of these for most of its length"
+  },
+  "question_set": null,
+  "notes": "Rubric by SPAR team"
+}

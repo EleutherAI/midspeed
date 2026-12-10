@@ -1,0 +1,20 @@
+# Fit EKFAC factors of the released SFT model on a random 0.1% of the SFT pool (about 1M
+# tokens, loss on the assistant tokens only), on one node (4 GH200). sft_queries.sbatch
+# fills in ${W}.
+run_path: ${W}/sft/ekfac/pipeline
+steps:
+  - hessian:
+      index_cfg:
+        run_path: ${W}/sft/ekfac/hessian/kfac
+        model: allenai/Olmo-3-7B-Think-SFT
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: 1
+        distributed: {nproc_per_node: 4}
+        data:
+          dataset: ${W}/sft/fit_data/windows
+          split: train
+      hessian_cfg:
+        method: kfac
+        ev_correction: true
+        module_partitions: 4

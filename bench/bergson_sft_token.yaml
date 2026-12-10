@@ -1,0 +1,23 @@
+# bergson_sft_score.yaml with the per-token settings. sft_token_smoke.sbatch fills in ${W},
+# ${D} (the dataset), ${R} (the run folder), ${NGPU}, ${BEHAVIOR}, ${ATTR} and ${TI}.
+# Without attribute_tokens, token_influence has no effect.
+run_path: ${R}/pipeline
+steps:
+  - score:
+      index_cfg:
+        run_path: ${R}/scores
+        model: allenai/Olmo-3-7B-Think-SFT
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: 1
+        loss_reduction: mean
+        attribute_tokens: ${ATTR}
+        distributed: {nproc_per_node: ${NGPU}}
+        data:
+          dataset: ${D}
+          split: train
+      score_cfg:
+        query_path: ${W}/sft/queries/${BEHAVIOR}/kfac_query
+        precision: bf16
+        token_influence: ${TI}
+      preprocess_cfg: {}

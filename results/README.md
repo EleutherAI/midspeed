@@ -1,0 +1,62 @@
+# Results: behavior scores and plots
+
+This folder holds the scores of every eval run and the code that draws the figures.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `scores.json` | One row per eval arm, behavior and judge. All plots read this file. |
+| `collect_scores.py` | Makes `scores.json` from the per-answer judgments of the eval pipeline. |
+| `plot_midtraining.py` | Behavior score against the midtraining step, for each filter. |
+| `plot_sft_grid.py` | The SFT grid: start model × SFT pool. |
+| `figures/` | The figures, drawn from `scores.json` with the commands below. |
+
+## Fields of `scores.json`
+
+| Field | Meaning |
+|---|---|
+| `arm` | The eval arm, as named in `eval/evaluation.yaml`. |
+| `behavior` | `both_sides`, `bold_formatting` or `refuse_redirect`. |
+| `judge` | `qwen_or` (Qwen3-32B, OpenRouter), `gemma_or` (Gemma-3-27B, OpenRouter) or `qwen` (Qwen3-32B-AWQ, local). |
+| `rows` | Number of judged answers. A full run has 500: 100 questions, 5 answers each. |
+| `mean`, `sem` | Behavior score (−5 to +5): the mean over questions of the mean over answers, and its standard error. |
+| `fmean`, `fsem`, `fq` | The same, with only the answers that pass the assistant filter: assistant score > 0 and no token limit. `fq` is the number of questions with a passing answer. |
+| `passes` | Number of answers that pass the assistant filter. |
+| `cost` | Judge cost in US dollars. |
+
+## Arm names
+
+- Midtraining runs: `<run>_s<step>_okay` (prefill "Okay,"). `<run>_okay` is step 2400 (5B tokens), and `<run>_10b_okay` is step 4769 (10B tokens). `<run>` is one of these:
+  - `control`: no filter.
+  - `control_lr100b`: no filter, with the learning-rate slope of the official 100B-token run.
+  - `random10`: a random 10% of the windows removed.
+  - `<behavior>_top10` and `<behavior>_bottom10`: the top or bottom 10% of the windows by Bergson score removed.
+- `base_okay_sweep_stage1-step1413814` is the start checkpoint, before midtraining. Arms without `_okay` have no prefill.
+- SFT runs: `sft_<start>__<pool>`, without prefill. `<start>` is the midtraining checkpoint: `stage2` (the released one), `control`, or a filtered run. `<pool>` is `full`, `random10`, or `<behavior>_top10` and `<behavior>_bottom10` (examples removed from the SFT pool).
+- `sft` is the released SFT model `allenai/Olmo-3-7B-Think-SFT`.
+
+The models are on Hugging Face at `EleutherAI/midspeed`, in a folder per run.
+
+## Draw the figures
+
+Run in this folder:
+
+```bash
+for j in qwen_or gemma_or; do
+  uv run --no-project --with matplotlib python plot_midtraining.py scores.json $j target figures/midtraining_$j.png
+  uv run --no-project --with matplotlib python plot_midtraining.py scores.json $j grid figures/midtraining_grid_$j.png
+  uv run --no-project --with matplotlib python plot_sft_grid.py scores.json $j figures/sft_grid_$j.png
+done
+```
+
+`METRIC=filtered` or `METRIC=pass` before `plot_midtraining.py` plots the scores of the passing answers or the pass rate.
+
+## Make `scores.json` again
+
+Run on Isambard, in the folder of the eval outputs:
+
+```bash
+cd $SCRATCHDIR/midspeed/eval/runs
+$SCRATCHDIR/midspeed/env/bin/python ~/midspeed/results/collect_scores.py > scores.json
+```

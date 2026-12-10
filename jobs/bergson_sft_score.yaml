@@ -1,0 +1,20 @@
+# Score the SFT examples of one shard against the query of one behavior: one score per
+# example. sft_score.sbatch fills in ${W}, ${S} (the shard folder), ${NGPU} and ${BEHAVIOR}.
+run_path: ${S}/pipeline
+steps:
+  - score:
+      index_cfg:
+        run_path: ${S}/scores
+        model: allenai/Olmo-3-7B-Think-SFT
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: ${MAXB}
+        loss_reduction: mean
+        distributed: {nproc_per_node: ${NGPU}}
+        data:
+          dataset: ${S}/windows
+          split: train
+      score_cfg:
+        query_path: ${W}/sft/queries/${BEHAVIOR}/kfac_query
+        precision: bf16
+      preprocess_cfg: {}

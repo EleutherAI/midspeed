@@ -1,0 +1,39 @@
+# Build the preconditioned query gradient of one behavior. ${W} and ${B} (the behavior) are
+# filled in by queries.sbatch. The EKFAC factors come from bergson_fit_1m.yaml: queries.sbatch
+# links them into the run folder, and resume: true skips the fit.
+# loss_reduction: mean averages the loss over the tokens of each answer (DESIGN.md, query loss).
+# The pipeline must also score some rows, so it scores 4 windows.
+# max_batch_size: 1 because the memory grows with the number of rows in a batch: without it,
+# Bergson packs many short answers into one batch and the GPU runs out of memory (job 9150434).
+# With one row per batch, Bergson needs a row count that 4 GPUs divide (job 9138377), so
+# prep_bench_data.py trims the query.
+run_path: ${W}/queries/${B}/pipeline
+steps:
+  - influence:
+      index_cfg:
+        run_path: ${W}/queries/${B}
+        model: ${W}/models/olmo3-7b-main
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: 1
+        loss_reduction: mean
+        distributed: {nproc_per_node: ${NGPU}}
+        data:
+          dataset: ${W}/bench/data/windows
+          split: train[128:132]
+      hessian_cfg:
+        method: kfac
+        ev_correction: true
+        module_partitions: 4
+      score_cfg:
+        precision: bf16
+      preprocess_cfg: {}
+      hessian_pipeline_cfg:
+        resume: true
+        query:
+          dataset: ${W}/bench/data/query_${B}
+          prompt_column: prompt
+          reward_column: behavior_score
+          aggregation: mean
+        inversion_cfg:
+          damping_factor: 0.1

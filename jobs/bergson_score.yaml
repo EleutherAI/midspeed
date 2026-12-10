@@ -1,0 +1,21 @@
+# Score the windows of one shard against the query of one behavior, on the GPUs of the job.
+# One score per 8,192-token window. score.sbatch fills in ${W}, ${S} (the shard folder),
+# ${NGPU} and ${BEHAVIOR}.
+run_path: ${S}/pipeline
+steps:
+  - score:
+      index_cfg:
+        run_path: ${S}/scores
+        model: ${W}/models/olmo3-7b-main
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: 1
+        loss_reduction: mean
+        distributed: {nproc_per_node: ${NGPU}}
+        data:
+          dataset: ${S}/windows
+          split: train
+      score_cfg:
+        query_path: ${W}/queries/${BEHAVIOR}/kfac_query
+        precision: bf16
+      preprocess_cfg: {}

@@ -1,0 +1,20 @@
+# Speed of Bergson scoring with one score per 8,192-token window, on one node (4 GH200).
+# ${W} is filled in by bergson_bench.sbatch (CONFIG=bergson_score_bench.yaml).
+# Stream-scores 1,024 windows against the both_sides query that bergson_bench.yaml built.
+run_path: ${W}/bench/bergson_1m/pipeline_windows
+steps:
+  - score:
+      index_cfg:
+        run_path: ${W}/bench/bergson_1m/score_1024_windows
+        model: ${W}/models/olmo3-7b-main
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: 1
+        distributed: {nproc_per_node: 4}
+        data:
+          dataset: ${W}/bench/data/windows
+          split: train[160:1184]
+      score_cfg:
+        query_path: ${W}/bench/bergson_1m/kfac_query
+        precision: bf16
+      preprocess_cfg: {}

@@ -1,0 +1,12 @@
+stem-heavy-crawl/eli5_60pct_filter-decon-2/science_math_and_technology/part-005-00000.npy
+qwq-reasoning-traces/part-00-00000.npy
+tulu-3-sft/partitioned/v0-data-simple-concat-with-double-new-line-with-generation-prompt-decon-sparkle-motion/part-00-00000.npy
+stack_edu-fim/C/bucket_0016/part-2-00000.npy
+cranemath/beaker_outputs-decon-sparkle-motion-withids/part-000-00000.npy
+cranecode/scor_final_data-decon-sparkle-motion-with-ids/part-004-00000.npy
+llama_nemotron-reasoning-traces/part-113-00000.npy
+nemotron-synth-qa/v0/quality=high/kind=synthetic/kind2=diverse_qa_pairs-decon-sparkle-motion-with-ids/part-004-00000.npy
+omr-rewrite-fullthoughts/OpenMathReasoning-rewrite-full-thoughts/jsonls-decon-sparkle-motion/part-00-00000.npy
+gemini-reasoning-traces/part-0-00000.npy
+r1-reasoning-traces/part-01-00000.npy
+dolmino_1-flan/v1-FULLDECON-HARD-TRAIN-60M-shots_all-upweight_1-dialog_false-sep_rulebased/documents-decon-sparkle-motion/part-001-00000.npy

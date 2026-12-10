@@ -1,0 +1,35 @@
+# Build the preconditioned query gradient of one behavior for the SFT attribution, as
+# bench/bergson_query.yaml does for the midtraining attribution. sft_queries.sbatch fills in
+# ${W} and ${B} (the behavior) and links the EKFAC factors of bergson_sft_fit.yaml into the
+# run folder; resume: true skips the fit. The pipeline must also score some rows, so it
+# scores 4 examples.
+run_path: ${W}/sft/queries/${B}/pipeline
+steps:
+  - influence:
+      index_cfg:
+        run_path: ${W}/sft/queries/${B}
+        model: allenai/Olmo-3-7B-Think-SFT
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: 1
+        loss_reduction: mean
+        distributed: {nproc_per_node: 4}
+        data:
+          dataset: ${W}/sft/fit_data/windows
+          split: train[:4]
+      hessian_cfg:
+        method: kfac
+        ev_correction: true
+        module_partitions: 4
+      score_cfg:
+        precision: bf16
+      preprocess_cfg: {}
+      hessian_pipeline_cfg:
+        resume: true
+        query:
+          dataset: ${W}/sft/query_data/${B}
+          prompt_column: prompt
+          reward_column: behavior_score
+          aggregation: mean
+        inversion_cfg:
+          damping_factor: 0.1

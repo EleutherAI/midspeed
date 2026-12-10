@@ -1,0 +1,35 @@
+--- a/src/olmo_core/nn/attention/backend.py
++++ b/src/olmo_core/nn/attention/backend.py
+@@ -729,18 +729,22 @@
+         if self.cp_enabled:
+             raise RuntimeError(f"'{self.__class__.__name__}' doesn't support context parallelism")
+         if any(
+-            opt is not None
+-            for opt in (
+-                cu_doc_lens,
+-                cu_doc_lens_q,
+-                cu_doc_lens_k,
+-                max_doc_len,
+-                max_doc_len_q,
+-                max_doc_len_k,
+-            )
++            opt is not None for opt in (cu_doc_lens_q, cu_doc_lens_k, max_doc_len_q, max_doc_len_k)
+         ):
+             raise RuntimeError(
+-                f"'{self.__class__.__name__}' doesn't support intra-document masking"
++                f"'{self.__class__.__name__}' doesn't support separate query/key document lengths"
++            )
++        if cu_doc_lens is not None:
++            # midspeed patch: intra-document masking. `cu_doc_lens` holds the document
++            # boundaries of the flattened batch (as flash-attn's `cu_seqlens`), padding
++            # included. A token attends only to tokens with the same document number.
++            if flex_attn_example_ids is not None or flex_attn_block_mask is not None:
++                raise RuntimeError("'cu_doc_lens' and flex example ids/block mask are exclusive")
++            n_batch, n_seq = qkv[0].shape[0], qkv[0].shape[1]
++            positions = torch.arange(n_batch * n_seq, device=qkv[0].device)
++            boundaries = cu_doc_lens[1:].to(device=qkv[0].device, dtype=positions.dtype)
++            flex_attn_example_ids = torch.bucketize(positions, boundaries, right=True).view(
++                n_batch, n_seq
+             )
+ 
+         q, k, v = qkv
