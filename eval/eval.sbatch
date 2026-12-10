@@ -19,6 +19,10 @@ E=$SLURM_SUBMIT_DIR
 BEHAVIORS=(bold_formatting both_sides refuse_redirect)
 B=${BEHAVIORS[$SLURM_ARRAY_TASK_ID]}
 export W HF_HOME=$W/hf TMPDIR=$W/tmp/$SLURM_JOB_ID PATH=$W/eval-env/bin:$PATH
+# vLLM and Triton keep their compile caches in the home folder by default. Tasks that start
+# together then read files that another task replaces: "Stale file handle" (jobs 9242037_0,
+# 9242042_1). Each task gets its own caches.
+export VLLM_CACHE_ROOT=$TMPDIR/vllm TRITON_CACHE_DIR=$TMPDIR/triton TORCHINDUCTOR_CACHE_DIR=$TMPDIR/inductor
 # report.py reads its rules from configs/evaluation.yaml in the pipeline folder, whatever
 # config run.py gets, so the config must be at that path.
 mkdir -p "$TMPDIR" "$E/pipeline/configs"
@@ -33,4 +37,5 @@ cd "$E/pipeline"
 date
 python src/run.py configs/evaluation.yaml --behavior "$B" ${LIMIT:+--limit "$LIMIT"} \
   ${CHECKPOINTS:+$(printf -- '--checkpoint %s ' $CHECKPOINTS)} ${NO_GENERATE:+--no-generate}
+rm -rf "${TMPDIR:?}"
 echo "done $(date)"
