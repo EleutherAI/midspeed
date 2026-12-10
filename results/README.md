@@ -33,7 +33,7 @@ This folder holds the scores of every eval run and the code that draws the figur
   - `random10`: a random 10% of the windows removed.
   - `<behavior>_top10` and `<behavior>_bottom10`: the top or bottom 10% of the windows by Bergson score removed.
 - `base_okay_sweep_stage1-step1413814` is the start checkpoint, before midtraining. Arms without `_okay` have no prefill.
-- SFT runs: `sft_<start>__<pool>`, without prefill. `<start>` is the midtraining checkpoint: `stage2` (the released one), `control`, or a filtered run. `<pool>` is `full`, `random10`, or `<behavior>_top10` and `<behavior>_bottom10` (examples removed from the SFT pool).
+- SFT runs: `sft_<start>__<pool>`, without prefill. `<start>` is the midtraining checkpoint: `stage2` (the released one), `control`, or a filtered run. `<pool>` is `full`, `random10`, `random20`, or `<behavior>_top<N>` and `<behavior>_bottom<N>` (the top or bottom N% of the SFT examples removed, N = 10 or 20). Pools with `tok_` (`refuse_redirect_tok_top10`, `refuse_redirect_tok_bottom10`) and `randomtok10` remove single assistant tokens from the loss, not whole examples.
 - `sft` is the released SFT model `allenai/Olmo-3-7B-Think-SFT`.
 
 The models are on Hugging Face at `EleutherAI/midspeed`, in a folder per run.

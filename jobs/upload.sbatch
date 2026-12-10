@@ -12,6 +12,9 @@ set -euo pipefail
 
 W=$SCRATCHDIR/midspeed
 export W HF_HOME=$W/hf MODEL
+# Concurrent uploads that share one Xet cache corrupt its shards ("xorb not found").
+export HF_XET_CACHE=$W/tmp/$SLURM_JOB_ID/xet
+trap 'rm -rf "$W/tmp/$SLURM_JOB_ID"' EXIT
 HF_TOKEN=$(cat ~/.secrets/hf_token)
 export HF_TOKEN
 date
