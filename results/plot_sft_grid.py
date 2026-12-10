@@ -28,9 +28,9 @@ def point(ax, x, arm, b, kind, pct):
                 mec=color if pct == 20 else "white", mew=1.6 if pct == 20 else 1.0, capsize=2.5, elinewidth=1.3, lw=0)
 
 
-def hline(ax, y, text, x, va="bottom"):
+def hline(ax, y, text, x, va="bottom", ha="right"):
     ax.axhline(y, color="#8a8a8a", lw=1.2, ls=(0, (5, 3)), zorder=1)
-    ax.text(x, y, text, color=MUTED, fontsize=9, ha="right", va=va)
+    ax.text(x, y, text, color=MUTED, fontsize=9, ha=ha, va=va)
 
 
 def style(ax, title):
@@ -65,7 +65,7 @@ for x, (rnd, unit) in enumerate((("random10", ""), ("randomtok10", "tok_"))):
         point(ax, x + (k - 1) * 0.16, arm, b, kind, 10)
 for arm, text, va in (("sft_stage2__full", "full SFT pool", "top"), ("sft", "released SFT", "bottom")):
     if (arm, b) in score:
-        hline(ax, score[(arm, b)][0], f"{text} {score[(arm, b)][0]:+.2f}", 1.45, va)
+        hline(ax, score[(arm, b)][0], f"{text} {score[(arm, b)][0]:+.2f}", 0.5, va, "center")
 ax.set_xticks(range(2), ["Examples removed", "Tokens removed"], fontsize=10, color=TEXT)
 ax.set_xlim(-0.5, 1.5)
 style(ax, f"Score of {b}, start: released\nmidtraining, 10% removed")

@@ -25,9 +25,74 @@ MIX_FILE = Path(__file__).parent / "data" / "OLMo-midtraining-mix-0625-100B.txt"
 OLMO_DATA = "https://olmo-data.org"
 TOKENIZER = "allenai/dolma3-tokenizer"
 EOS = 100257
+PAD = 100277  # <|pad|> in allenai/Olmo-3-1025-7B
 TOKEN_BYTES = 4  # the official files are raw uint32 token IDs
 WINDOW = 8192  # tokens in one OLMo-core training sequence
 HEADERS = {"User-Agent": "midspeed/0.1"}  # olmo-data.org refuses Python's default agent
+
+
+class QueryAdvantages(NamedTuple):
+    indices: list[int]
+    advantages: list[float]
+
+
+def query_advantages(
+    groups: list[str],
+    rewards: list[float],
+    lengths: list[int],
+    *,
+    residualize_length: bool = True,
+) -> QueryAdvantages:
+    """Compute within-group centered advantages for active prompt groups.
+
+    Drops groups with fewer than two rows or equal rewards. When `residualize_length` is
+    True, removes the linear correlation between advantage and within-group centered
+    completion length across the active groups, then re-centers each group to mean zero.
+    """
+    if not (len(groups) == len(rewards) == len(lengths)):
+        raise ValueError("groups, rewards and lengths must have the same length")
+    if not np.isfinite(rewards).all():
+        raise ValueError("rewards must be finite")
+    if not np.isfinite(lengths).all():
+        raise ValueError("lengths must be finite")
+    by_group: dict[str, list[int]] = {}
+    for i, g in enumerate(groups):
+        by_group.setdefault(g, []).append(i)
+
+    active: list[list[int]] = []
+    for idxs in by_group.values():
+        if len(idxs) < 2:
+            continue
+        vals = [rewards[i] for i in idxs]
+        if max(vals) > min(vals):
+            active.append(idxs)
+    if not active:
+        raise ValueError("no prompt groups have differing rewards")
+
+    kept: list[int] = []
+    spans: list[tuple[int, int]] = []
+    adv_list: list[float] = []
+    clen_list: list[float] = []
+    for idxs in active:
+        lo = len(kept)
+        r = np.array([rewards[i] for i in idxs], dtype=np.float64)
+        ln = np.array([lengths[i] for i in idxs], dtype=np.float64)
+        kept.extend(idxs)
+        adv_list.extend((r - r.mean()).tolist())
+        clen_list.extend((ln - ln.mean()).tolist())
+        spans.append((lo, len(kept)))
+
+    adv = np.array(adv_list, dtype=np.float64)
+    if residualize_length:
+        clen = np.array(clen_list, dtype=np.float64)
+        denom = float(np.dot(clen, clen))
+        if denom > 0.0:
+            beta = float(np.dot(adv, clen) / denom)
+            adv = adv - beta * clen
+            for lo, hi in spans:
+                adv[lo:hi] -= adv[lo:hi].mean()
+
+    return QueryAdvantages(kept, adv.tolist())
 
 
 class PoolFile(NamedTuple):
@@ -86,20 +151,39 @@ def filter_pool(
 
 
 def filter_sft_pool(
-    pool: Path, scores: Path | None, behavior: str | None, remove: str, fraction: float, seed: int, out: Path
+    pool: Path,
+    scores: Path | None,
+    behavior: str | None,
+    remove: str,
+    fraction: float,
+    seed: int,
+    out: Path,
+    *,
+    weight_by_labels: bool = False,
+    budget: str = "examples",
 ) -> None:
-    """Remove the top, bottom or random `fraction` of the examples of the SFT pool.
+    """Remove the top, bottom or random `fraction` of the SFT pool.
 
     The pool comes from jobs/prep_sft_pool.py. The Bergson scores come from
-    jobs/sft_score.sbatch: one folder per shard under `scores`, one score per example.
+    jobs/sft_score.sbatch: one folder per shard under `scores`, one score per example or
+    per token. With `weight_by_labels`, each mean-reduced example score is multiplied by
+    its assistant label-token count so every token carries equal weight as in SFT training.
+    With `budget="tokens"`, removes examples until `fraction` of assistant label tokens are
+    removed instead of `fraction` of examples.
     """
+    if budget not in ("examples", "tokens"):
+        raise ValueError(f"budget must be 'examples' or 'tokens', not {budget!r}")
     bounds = np.load(pool / "bounds.npy")
     n = len(bounds) - 1
+    label_counts = _example_label_counts(pool, bounds)
     values = None
     if remove != "random":
         assert scores is not None and behavior is not None
         values = _read_example_scores(scores, behavior, n)
-    removed = _removed_items(n, values, remove, fraction, seed)
+        if weight_by_labels:
+            values = values * label_counts.astype(np.float32)
+    weights = label_counts if budget == "tokens" else None
+    removed = _removed_items(n, values, remove, fraction, seed, weights=weights)
     if out.exists():
         raise FileExistsError(f"{out} exists")
     out.mkdir(parents=True)
@@ -108,10 +192,14 @@ def filter_sft_pool(
         np.memmap(pool / name, dtype=dtype, mode="r")[kept_tokens].tofile(out / name)
     np.save(out / "bounds.npy", np.concatenate([[0], np.cumsum(np.diff(bounds)[~removed])]))
     manifest = {"pool": str(pool), "scores": str(scores), "behavior": behavior, "remove": remove,
-                "fraction": fraction, "seed": seed, "examples": n, "removed_examples": int(removed.sum()),
+                "fraction": fraction, "seed": seed, "weight_by_labels": weight_by_labels,
+                "budget": budget, "examples": n, "removed_examples": int(removed.sum()),
+                "label_tokens": int(label_counts.sum()),
+                "removed_label_tokens": int(label_counts[removed].sum()),
                 "total_tokens": int(kept_tokens.sum())}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
-    print(f"filtered SFT pool: removed {int(removed.sum()):,} of {n:,} examples, "
+    print(f"filtered SFT pool: removed {int(removed.sum()):,} of {n:,} examples "
+          f"({int(label_counts[removed].sum()):,} of {int(label_counts.sum()):,} label tokens), "
           f"kept {int(kept_tokens.sum()):,} of {len(kept_tokens):,} tokens, {out}")
 
 
@@ -292,6 +380,13 @@ def _read_window_scores(scores: Path, behavior: str, windows: list[tuple[str, in
         if not 0 <= len(values) - len(rows) < 4:
             raise ValueError(f"{shard}: {len(values)} scores for {len(rows)} windows")
         by_window.update(zip(rows, values[: len(rows)].tolist()))
+        zero_path = shard / "zero_windows.json"
+        if zero_path.exists():
+            for path, win in json.loads(zero_path.read_text()):
+                key = (path, int(win))
+                if key in by_window:
+                    raise ValueError(f"{shard}: zero_windows.json duplicates scored window {key}")
+                by_window[key] = 0.0
     missing = [w for w in windows if w not in by_window]
     if missing or len(by_window) != len(windows):
         raise ValueError(f"{scores}: scores for {len(by_window)} windows, the pool has {len(windows)}; "
@@ -302,7 +397,29 @@ def _read_window_scores(scores: Path, behavior: str, windows: list[tuple[str, in
     return values
 
 
-def _removed_items(n: int, values: np.ndarray | None, remove: str, fraction: float, seed: int) -> np.ndarray:
+def _example_label_counts(pool: Path, bounds: np.ndarray) -> np.ndarray:
+    n = len(bounds) - 1
+    if n == 0:
+        return np.zeros(0, dtype=np.int64)
+    mask = np.memmap(pool / "labels_mask_0000.npy", dtype=bool, mode="r")
+    counts = np.zeros(n, dtype=np.int64)
+    for start in range(0, n, 20_000):
+        end = min(start + 20_000, n)
+        lo, hi = int(bounds[start]), int(bounds[end])
+        cs = np.concatenate([[0], np.cumsum(np.asarray(mask[lo:hi], dtype=np.int64))])
+        counts[start:end] = cs[bounds[start + 1 : end + 1] - lo] - cs[bounds[start:end] - lo]
+    return counts
+
+
+def _removed_items(
+    n: int,
+    values: np.ndarray | None,
+    remove: str,
+    fraction: float,
+    seed: int,
+    *,
+    weights: np.ndarray | None = None,
+) -> np.ndarray:
     """A mask of the `fraction` of `n` items to remove: random, or the top or bottom by `values`."""
     if values is None:
         order = np.random.default_rng(seed).permutation(n)
@@ -311,7 +428,23 @@ def _removed_items(n: int, values: np.ndarray | None, remove: str, fraction: flo
         if remove == "top":
             order = order[::-1]
     removed = np.zeros(n, dtype=bool)
-    removed[order[: round(fraction * n)]] = True
+    if weights is None:
+        k = round(fraction * n)
+    else:
+        total = float(weights.sum())
+        target = fraction * total
+        if target <= 0.0 or n == 0:
+            k = 0
+        else:
+            cumulative = np.cumsum(weights[order], dtype=np.float64)
+            idx = int(np.searchsorted(cumulative, target, side="left"))
+            if idx >= n:
+                k = n
+            elif idx == 0:
+                k = 1 if abs(cumulative[0] - target) <= target else 0
+            else:
+                k = idx if abs(cumulative[idx - 1] - target) <= abs(cumulative[idx] - target) else idx + 1
+    removed[order[:k]] = True
     return removed
 
 
@@ -442,6 +575,10 @@ def main() -> None:
     s.add_argument("--remove", choices=["top", "bottom", "random"], required=True)
     s.add_argument("--fraction", type=float, default=0.10)
     s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--weight-by-labels", action="store_true",
+                   help="multiply mean-reduced example scores by their assistant label-token count")
+    s.add_argument("--budget", choices=["examples", "tokens"], default="examples",
+                   help="remove `fraction` of examples or of assistant label tokens")
     s.add_argument("--out", type=Path, required=True)
 
     s = sub.add_parser("sft-mask")
@@ -482,7 +619,10 @@ def main() -> None:
         case "filter":
             filter_pool(a.pool, a.scores, a.behavior, a.remove, a.fraction, a.seed, a.out)
         case "sft-filter":
-            filter_sft_pool(a.pool, a.scores, a.behavior, a.remove, a.fraction, a.seed, a.out)
+            filter_sft_pool(
+                a.pool, a.scores, a.behavior, a.remove, a.fraction, a.seed, a.out,
+                weight_by_labels=a.weight_by_labels, budget=a.budget,
+            )
         case "sft-mask":
             mask_sft_tokens(a.pool, a.scores, a.behavior, a.remove, a.fraction, a.seed, a.out)
         case "train":

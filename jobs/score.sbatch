@@ -25,8 +25,10 @@ W=$SCRATCHDIR/midspeed
 J=$SLURM_SUBMIT_DIR
 N=${N_SHARDS:-$((SLURM_ARRAY_TASK_MAX + 1))}
 ID=${SHARD:-$SLURM_ARRAY_TASK_ID}
-S=$W/scores/$BEHAVIOR/shard_$(printf %03d "$ID")${SHARD:+_part_$SLURM_ARRAY_TASK_ID}
-export W S BEHAVIOR HF_HOME=$W/hf PATH=$W/env/bin:$PATH NGPU=$SLURM_GPUS
+QUERY_ROOT=${QUERY_ROOT:-$W/queries}
+SCORE_ROOT=${SCORE_ROOT:-$W/scores}
+S=$SCORE_ROOT/$BEHAVIOR/shard_$(printf %03d "$ID")${SHARD:+_part_$SLURM_ARRAY_TASK_ID}
+export W S BEHAVIOR QUERY_ROOT HF_HOME=$W/hf PATH=$W/env/bin:$PATH NGPU=$SLURM_GPUS
 # torch writes caches under TMPDIR, and /local/user is not writable on every node (job 9137610).
 export TMPDIR=$W/tmp/$SLURM_JOB_ID
 export HF_DATASETS_CACHE=$TMPDIR/datasets
@@ -34,11 +36,11 @@ mkdir -p "$TMPDIR" "$S"
 cd "$S"
 if [ -f "$S/scores/scores.bin" ]; then echo "shard is already scored"; exit 0; fi
 
-rm -rf "$S/windows"
+rm -rf "${S:?}/windows" "${S:?}/scores" "${S:?}/scores.part" "${S:?}/pipeline" "${S:?}/zero_windows.json"
 date; python -I "$J/prep_shard.py" "$W/pool" "$ID" "$N" "$S" "${SPLIT:-windows}" \
   ${SHARD:+"$SLURM_ARRAY_TASK_ID" "$N_PARTS"}
 echo "[\"$BEHAVIOR\"]" > "$S/behaviors.json"
-envsubst '${W} ${S} ${NGPU} ${BEHAVIOR}' < "$J/bergson_score.yaml" > "$S/bergson_score.yaml"
+envsubst '${W} ${S} ${NGPU} ${BEHAVIOR} ${QUERY_ROOT}' < "$J/bergson_score.yaml" > "$S/bergson_score.yaml"
 date; bergson "$S/bergson_score.yaml"
-rm -rf "$S/windows" "$TMPDIR"
+rm -rf "${S:?}/windows" "${TMPDIR:?}"
 echo "done $(date)"

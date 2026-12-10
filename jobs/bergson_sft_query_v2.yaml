@@ -1,0 +1,32 @@
+# Build the v2 preconditioned query gradient of one behavior for SFT attribution.
+# Uses precomputed length-residualized advantages from assistant-passing answers only.
+# sft_queries_v2.sbatch fills in ${W} and ${B} and links ${W}/sft/ekfac_v2/hessian.
+run_path: ${W}/sft/queries_v2/${B}/pipeline
+steps:
+  - influence:
+      index_cfg:
+        run_path: ${W}/sft/queries_v2/${B}
+        model: allenai/Olmo-3-7B-Think-SFT
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: 1
+        loss_reduction: mean
+        distributed: {nproc_per_node: 4}
+        data:
+          dataset: ${W}/sft/ekfac_v2/fit_data/windows
+          split: train[:4]
+      hessian_cfg:
+        method: kfac
+        ev_correction: true
+        module_partitions: 4
+      score_cfg:
+        precision: bf16
+      preprocess_cfg: {}
+      hessian_pipeline_cfg:
+        resume: true
+        query:
+          dataset: ${W}/sft/queries_v2/query_data/${B}
+          advantage_column: advantage
+          aggregation: mean
+        inversion_cfg:
+          damping_factor: 0.1

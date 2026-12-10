@@ -21,16 +21,17 @@ W=${SCRATCHDIR:?}/midspeed
 J=$SLURM_SUBMIT_DIR
 N=${N_SHARDS:-$((SLURM_ARRAY_TASK_MAX + 1))}
 case ${UNIT:=example} in
-  example) ATTR=false; D=scores ;;
-  token) ATTR=true; D=scores_token ;;
+  example) ATTR=false; D=${SCORE_SUBDIR:-scores} ;;
+  token) ATTR=true; D=${SCORE_SUBDIR:-scores_token} ;;
   *) echo "UNIT must be example or token, not $UNIT" >&2; exit 1 ;;
 esac
+QUERY_ROOT=${QUERY_ROOT:-$W/sft/queries}
 S=$W/sft/$D/${BEHAVIOR:?}/shard_$(printf %03d "$SLURM_ARRAY_TASK_ID")
 export MAXB=${MAXB:-1}
 # A row of 8,192 tokens needs about 82 GB of the 95 GB. Without this, about half of the tasks
 # ran out of memory in the first minute, with 11 GB reserved but unused (job 9223101).
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-export W S BEHAVIOR ATTR HF_HOME=$W/hf PATH=$W/env/bin:$PATH NGPU=$SLURM_GPUS
+export W S BEHAVIOR ATTR QUERY_ROOT HF_HOME=$W/hf PATH=$W/env/bin:$PATH NGPU=$SLURM_GPUS
 # torch writes caches under TMPDIR, and /local/user is not writable on every node (job 9137610).
 export TMPDIR=$W/tmp/$SLURM_JOB_ID
 export HF_DATASETS_CACHE=$TMPDIR/datasets
@@ -41,7 +42,7 @@ if [ -f "$S/scores/scores.bin" ]; then echo "shard is already scored"; exit 0; f
 rm -rf "${S:?}/windows" "${S:?}/scores" "${S:?}/scores.part" "${S:?}/pipeline"
 date; python -I "$J/prep_sft_shard.py" "$W/sft/pool" "$SLURM_ARRAY_TASK_ID" "$N" "$S"
 echo "[\"$BEHAVIOR\"]" > "$S/behaviors.json"
-envsubst '${W} ${S} ${NGPU} ${BEHAVIOR} ${MAXB} ${ATTR}' < "$J/bergson_sft_score.yaml" > "$S/bergson_sft_score.yaml"
+envsubst '${W} ${S} ${NGPU} ${BEHAVIOR} ${MAXB} ${ATTR} ${QUERY_ROOT}' < "$J/bergson_sft_score.yaml" > "$S/bergson_sft_score.yaml"
 date; bergson "$S/bergson_sft_score.yaml"
 rm -rf "${S:?}/windows" "${TMPDIR:?}"
 echo "done $(date)"

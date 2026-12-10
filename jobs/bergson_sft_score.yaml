@@ -18,7 +18,7 @@ steps:
           dataset: ${S}/windows
           split: train
       score_cfg:
-        query_path: ${W}/sft/queries/${BEHAVIOR}/kfac_query
+        query_path: ${QUERY_ROOT}/${BEHAVIOR}/kfac_query
         precision: bf16
         token_influence: output
       preprocess_cfg: {}

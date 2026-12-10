@@ -1,0 +1,20 @@
+# Fit EKFAC factors of the midtraining influence model on a stratified sample of the 10B
+# pool (~8.4M tokens, literal <|pad|> masked to -100), on 1 node (4 GH200).
+# mid_queries_v2.sbatch fills in ${W}.
+run_path: ${W}/ekfac_v2/pipeline
+steps:
+  - hessian:
+      index_cfg:
+        run_path: ${W}/ekfac_v2/hessian/kfac
+        model: ${W}/models/olmo3-7b-main
+        precision: bf16
+        token_batch_size: 8192
+        max_batch_size: 1
+        distributed: {nproc_per_node: 4}
+        data:
+          dataset: ${W}/ekfac_v2/fit_data/windows
+          split: train
+      hessian_cfg:
+        method: kfac
+        ev_correction: true
+        module_partitions: 4

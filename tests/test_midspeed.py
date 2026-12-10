@@ -218,3 +218,126 @@ def test_sft_filter_ranks_examples_by_the_sum_of_their_token_rows(tmp_path):
     midspeed.filter_sft_pool(pool, scores, "refuse_redirect", "top", 0.34, 0, out)
     assert np.load(out / "bounds.npy").tolist() == [0, 3, 7]
     assert np.fromfile(out / "token_ids_part_0000.npy", dtype=np.uint32).tolist() == list(range(7))
+
+
+def test_query_advantages_drops_inactive_groups_and_residualizes_length():
+    # Group a: active, negatively correlated with length.
+    # Group b: constant reward (must be dropped).
+    # Group c: singleton (must be dropped).
+    # Group d: active, positive correlation with length.
+    groups = ["a", "a", "a", "b", "b", "c", "d", "d"]
+    rewards = [5.0, 1.0, -3.0, 4.0, 4.0, 2.0, 4.0, -2.0]
+    lengths = [10, 50, 90, 20, 80, 30, 80, 40]
+    qa = midspeed.query_advantages(groups, rewards, lengths, residualize_length=True)
+
+    assert qa.indices == [0, 1, 2, 6, 7]
+    adv = np.array(qa.advantages)
+    # Each active group stays zero-mean.
+    assert abs(adv[:3].sum()) < 1e-12
+    assert abs(adv[3:].sum()) < 1e-12
+    # Linear correlation with within-group centered length is removed.
+    clen = np.array([-40.0, 0.0, 40.0, 20.0, -20.0])
+    assert abs(float(np.dot(adv, clen))) < 1e-10
+
+
+def test_query_advantages_raises_when_no_group_has_differing_rewards():
+    import pytest
+
+    with pytest.raises(ValueError, match="no prompt groups have differing rewards"):
+        midspeed.query_advantages(["a", "a", "b"], [5.0, 5.0, 1.0], [10, 20, 30])
+
+
+def test_query_advantages_rejects_non_finite_rewards():
+    import pytest
+
+    with pytest.raises(ValueError, match="rewards must be finite"):
+        midspeed.query_advantages(["a", "a", "a"], [1.0, float("nan"), 2.0], [10, 20, 30])
+
+
+def test_example_label_counts_handles_empty_examples(tmp_path):
+    pool = tmp_path / "pool"
+    pool.mkdir()
+    np.array([0, 1, 1, 0, 1], dtype=bool).tofile(pool / "labels_mask_0000.npy")
+    bounds = np.array([0, 0, 3, 3, 5, 5], dtype=np.int64)
+    assert midspeed._example_label_counts(pool, bounds).tolist() == [0, 2, 0, 1, 0]
+
+
+def test_sft_filter_weights_by_label_tokens_and_uses_token_budget(tmp_path):
+    import json
+
+    pool, scores = _fake_sft_pool(tmp_path)
+    # Example label counts: ex0=1 (score -1 -> -1), ex1=2 (score 9 -> 18), ex2=1 (score 5 -> 5), ex3=1 (score 0.5 -> 0.5).
+    # Total label tokens = 5. Removing 40% (2 label tokens) removes only ex1 (which has 2 label tokens).
+    out = tmp_path / "top_tok"
+    midspeed.filter_sft_pool(
+        pool, scores, "both_sides", "top", 0.4, 0, out, weight_by_labels=True, budget="tokens"
+    )
+    # Kept examples: 0 (tokens 0..2), 2 (token 5), 3 (tokens 6..8).
+    assert np.fromfile(out / "token_ids_part_0000.npy", dtype=np.uint32).tolist() == [0, 1, 5, 6, 7]
+    manifest = json.loads((out / "manifest.json").read_text())
+    assert manifest["weight_by_labels"] is True
+    assert manifest["budget"] == "tokens"
+    assert manifest["removed_examples"] == 1
+    assert manifest["removed_label_tokens"] == 2
+
+
+def test_filter_scores_zero_windows_as_zero(tmp_path, monkeypatch):
+    import json
+
+    # Shard 0 scores only windows 0 and 2 of a.npy; window 1 is recorded in zero_windows.json.
+    pool, scores = _fake_scored_pool(tmp_path, monkeypatch, [1.0, 8.0], [4.0, -2.0])
+    (scores / "shard_000" / "index.json").write_text(
+        json.dumps([{"path": "s/a.npy", "start": 0, "windows": 1}, {"path": "s/a.npy", "start": 2, "windows": 1}])
+    )
+    (scores / "shard_000" / "zero_windows.json").write_text(json.dumps([["s/a.npy", 1]]))
+    out = tmp_path / "top"
+    midspeed.filter_pool(pool, scores, "bold_formatting", "top", 0.4, 0, out)
+    # Top 2 of 5 windows: (a, 2) = 8.0 and (b, 0) = 4.0. Zero window (a, 1) stays.
+    assert np.fromfile(out / "s" / "a.npy", dtype=np.uint32).tolist() == list(range(8))
+    assert np.fromfile(out / "s" / "b.npy", dtype=np.uint32).tolist() == [104, 105, 106, 107]
+
+
+def test_prep_shard_splits_around_all_pad_windows(tmp_path, monkeypatch):
+    import sys
+
+    sys.path.insert(0, str(midspeed.Path(__file__).resolve().parent.parent / "jobs"))
+    import prep_shard
+
+    monkeypatch.setattr(prep_shard, "WINDOW", 4)
+    pool = tmp_path / "pool"
+    pool.mkdir()
+    pad = prep_shard.PAD
+    # Window 0: normal; Window 1: all-pad; Window 2: partial pad; Window 3: non-pad pos 0, all-pad targets.
+    data = np.array([1, 2, 3, 4, pad, pad, pad, pad, pad, 9, pad, pad, 5, pad, pad, pad], dtype=np.uint32)
+    data.tofile(pool / "a.npy")
+    split = prep_shard._split_nonpad_windows(pool, [{"path": "a.npy", "start": 0, "windows": 4}])
+    assert split.scored == [{"path": "a.npy", "start": 0, "windows": 1}, {"path": "a.npy", "start": 2, "windows": 1}]
+    assert split.zero_windows == [["a.npy", 1], ["a.npy", 3]]
+
+
+def test_check_gate1_streams_exact_cosine_and_detects_nans(tmp_path, capsys):
+    import json
+    import sys
+
+    import pytest
+
+    sys.path.insert(0, str(midspeed.Path(__file__).resolve().parent.parent / "jobs"))
+    import check_gate1
+
+    root = tmp_path / "queries"
+    for b, vals in (("both_sides", [1.0, 0.0, 0.0, 1.0]), ("bold_formatting", [1.0, 0.0, 0.0, -1.0])):
+        d = root / b / "query"
+        d.mkdir(parents=True)
+        np.array(vals, dtype="<f4").tofile(d / "gradients.bin")
+        (d / "info.json").write_text(
+            json.dumps({"num_grads": 1, "grad_sizes": {"m0": 2, "m1": 2}, "base_dtype": "float32"})
+        )
+    sys.argv = ["check_gate1.py", str(root), "both_sides", "bold_formatting"]
+    check_gate1.main()
+    out = capsys.readouterr().out
+    assert "cos(both_sides, bold_formatting) = +0.0000" in out
+
+    # NaN in gradients.bin must fail the gate.
+    np.array([1.0, float("nan"), 0.0, 1.0], dtype="<f4").tofile(root / "both_sides" / "query" / "gradients.bin")
+    with pytest.raises(ValueError, match="non-finite"):
+        check_gate1.main()
