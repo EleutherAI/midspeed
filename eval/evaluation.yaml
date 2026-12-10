@@ -590,6 +590,33 @@ checkpoints:
   - name: sft_control__random20
     model: ${W}/models/sft_control__random20_step957
     tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_both_sides_top10__random10
+    model: ${W}/models/sft_both_sides_top10__random10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_both_sides_bottom10__random10
+    model: ${W}/models/sft_both_sides_bottom10__random10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_bold_formatting_top10__random10
+    model: ${W}/models/sft_bold_formatting_top10__random10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_bold_formatting_bottom10__random10
+    model: ${W}/models/sft_bold_formatting_bottom10__random10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__refuse_redirect_top10
+    model: ${W}/models/sft_stage2__refuse_redirect_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__refuse_redirect_bottom10
+    model: ${W}/models/sft_stage2__refuse_redirect_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__refuse_redirect_tok_top10
+    model: ${W}/models/sft_stage2__refuse_redirect_tok_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__refuse_redirect_tok_bottom10
+    model: ${W}/models/sft_stage2__refuse_redirect_tok_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_stage2__randomtok10
+    model: ${W}/models/sft_stage2__randomtok10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
   - name: sft_stage2__random10
     model: ${W}/models/sft_stage2__random10_step957
     tokenizer: allenai/Olmo-3-7B-Think-SFT

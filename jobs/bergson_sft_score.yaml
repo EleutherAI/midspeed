@@ -1,5 +1,7 @@
 # Score the SFT examples of one shard against the query of one behavior: one score per
-# example. sft_score.sbatch fills in ${W}, ${S} (the shard folder), ${NGPU} and ${BEHAVIOR}.
+# example, or with ${ATTR} true one score per token. sft_score.sbatch fills in ${W}, ${S} (the
+# shard folder), ${NGPU}, ${BEHAVIOR}, ${MAXB} and ${ATTR}. Without attribute_tokens,
+# token_influence has no effect.
 run_path: ${S}/pipeline
 steps:
   - score:
@@ -10,6 +12,7 @@ steps:
         token_batch_size: 8192
         max_batch_size: ${MAXB}
         loss_reduction: mean
+        attribute_tokens: ${ATTR}
         distributed: {nproc_per_node: ${NGPU}}
         data:
           dataset: ${S}/windows
@@ -17,4 +20,5 @@ steps:
       score_cfg:
         query_path: ${W}/sft/queries/${BEHAVIOR}/kfac_query
         precision: bf16
+        token_influence: output
       preprocess_cfg: {}

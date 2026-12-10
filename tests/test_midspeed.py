@@ -149,3 +149,72 @@ def test_sft_filter_refuses_scores_that_do_not_cover_the_pool(tmp_path):
     shutil.rmtree(scores / "shard_001")
     with pytest.raises(ValueError, match="2 of 4 examples have no finite score"):
         midspeed.filter_sft_pool(pool, scores, "both_sides", "top", 0.5, 0, tmp_path / "out")
+
+
+def _fake_token_scored_sft_pool(tmp_path):
+    """An SFT pool of 3 examples with 3, 4 and 3 tokens and per-token scores in 2 shards.
+
+    Bergson's row t of an example scores token t + 1, and rows are scaled by 1 / (label tokens).
+    Label tokens: 1, 2 (example 0); 5, 6 (example 1); 8 (example 2).
+    """
+    import json
+
+    pool = tmp_path / "sft_pool"
+    pool.mkdir()
+    np.arange(10, dtype=np.uint32).tofile(pool / "token_ids_part_0000.npy")
+    np.array([0, 1, 1, 0, 0, 1, 1, 0, 1, 0], dtype=bool).tofile(pool / "labels_mask_0000.npy")
+    np.save(pool / "bounds.npy", np.array([0, 3, 7, 10]))
+    # Token scores as labels: token 1 = 2, token 2 = 8, token 5 = 1, token 6 = -2, token 8 = 3.
+    # Rows for tokens 4 and 9 are not labels and must not count.
+    for shard, index, rows in (("shard_000", [2, 0], [[3.0, 9.0], [1.0, 4.0]]), ("shard_001", [1], [[7.0, 0.5, -1.0]])):
+        d = tmp_path / "sft_scores" / shard
+        (d / "scores").mkdir(parents=True)
+        (d / "behaviors.json").write_text(json.dumps(["refuse_redirect"]))
+        (d / "index.json").write_text(json.dumps(index))
+        values = [v for r in rows for v in r]
+        dtype = {"names": ["score_0", "written_0"], "formats": ["<f4", "bool"], "offsets": [0, 4], "itemsize": 8}
+        raw = np.zeros(len(values), dtype=dtype)
+        raw["score_0"], raw["written_0"] = values, True
+        raw.tofile(d / "scores" / "scores.bin")
+        np.save(d / "scores" / "offsets.npy", np.cumsum([0] + [len(r) for r in rows]))
+        (d / "scores" / "info.json").write_text(json.dumps({"num_rows": len(values), "num_scores": 1, "dtype": dtype}))
+    return pool, tmp_path / "sft_scores"
+
+
+def test_sft_mask_takes_the_top_label_tokens_out_of_the_loss_and_keeps_every_token(tmp_path):
+    pool, scores = _fake_token_scored_sft_pool(tmp_path)
+    out = tmp_path / "top"
+    midspeed.mask_sft_tokens(pool, scores, "refuse_redirect", "top", 0.4, 0, out)
+    # The top 2 of the 5 label tokens are token 2 (8) and token 8 (3).
+    assert np.fromfile(out / "labels_mask_0000.npy", dtype=bool).astype(int).tolist() == [0, 1, 0, 0, 0, 1, 1, 0, 0, 0]
+    assert np.fromfile(out / "token_ids_part_0000.npy", dtype=np.uint32).tolist() == list(range(10))
+    assert np.load(out / "bounds.npy").tolist() == [0, 3, 7, 10]
+
+
+def test_sft_mask_random_takes_the_fraction_of_label_tokens_only(tmp_path):
+    pool, _ = _fake_token_scored_sft_pool(tmp_path)
+    out = tmp_path / "random"
+    midspeed.mask_sft_tokens(pool, None, None, "random", 0.4, 0, out)
+    kept = np.fromfile(out / "labels_mask_0000.npy", dtype=bool)
+    original = np.fromfile(pool / "labels_mask_0000.npy", dtype=bool)
+    assert kept.sum() == 3 and not (kept & ~original).any()
+
+
+def test_sft_mask_refuses_a_store_whose_rows_do_not_match_the_tokens(tmp_path):
+    import json
+
+    import pytest
+
+    pool, scores = _fake_token_scored_sft_pool(tmp_path)
+    (scores / "shard_001" / "index.json").write_text(json.dumps([0]))
+    with pytest.raises(ValueError, match="example 0 has 3 rows for 3 tokens"):
+        midspeed.mask_sft_tokens(pool, scores, "refuse_redirect", "top", 0.4, 0, tmp_path / "out")
+
+
+def test_sft_filter_ranks_examples_by_the_sum_of_their_token_rows(tmp_path):
+    pool, scores = _fake_token_scored_sft_pool(tmp_path)
+    out = tmp_path / "top"
+    # Sums of the rows: example 0 = 5, example 1 = 6.5, example 2 = 12.
+    midspeed.filter_sft_pool(pool, scores, "refuse_redirect", "top", 0.34, 0, out)
+    assert np.load(out / "bounds.npy").tolist() == [0, 3, 7]
+    assert np.fromfile(out / "token_ids_part_0000.npy", dtype=np.uint32).tolist() == list(range(7))

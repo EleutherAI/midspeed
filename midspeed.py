@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -112,6 +113,37 @@ def filter_sft_pool(
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
     print(f"filtered SFT pool: removed {int(removed.sum()):,} of {n:,} examples, "
           f"kept {int(kept_tokens.sum()):,} of {len(kept_tokens):,} tokens, {out}")
+
+
+def mask_sft_tokens(
+    pool: Path, scores: Path | None, behavior: str | None, remove: str, fraction: float, seed: int, out: Path
+) -> None:
+    """Take the top, bottom or random `fraction` of the assistant tokens of the SFT pool out of the loss.
+
+    Every example and token stays: only the label mask changes. The scores come from
+    jobs/sft_score.sbatch with UNIT=token, one score per token.
+    """
+    bounds = np.load(pool / "bounds.npy")
+    mask = np.fromfile(pool / "labels_mask_0000.npy", dtype=bool)
+    labels = np.flatnonzero(mask)
+    values = None
+    if remove != "random":
+        assert scores is not None and behavior is not None
+        values = _read_token_scores(scores, behavior, bounds, mask)[labels]
+    removed = _removed_items(len(labels), values, remove, fraction, seed)
+    if out.exists():
+        raise FileExistsError(f"{out} exists")
+    out.mkdir(parents=True)
+    kept = mask.copy()
+    kept[labels[removed]] = False
+    kept.tofile(out / "labels_mask_0000.npy")
+    shutil.copyfile(pool / "token_ids_part_0000.npy", out / "token_ids_part_0000.npy")
+    np.save(out / "bounds.npy", bounds)
+    manifest = {"pool": str(pool), "scores": str(scores), "behavior": behavior, "remove": remove,
+                "fraction": fraction, "seed": seed, "unit": "token", "label_tokens": len(labels),
+                "removed_label_tokens": int(removed.sum()), "total_tokens": int(bounds[-1])}
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    print(f"masked SFT pool: took {int(removed.sum()):,} of {len(labels):,} assistant tokens out of the loss, {out}")
 
 
 def train(data: Path, tokens: float, nodes: int, out: Path) -> None:
@@ -290,12 +322,43 @@ def _read_example_scores(scores: Path, behavior: str, n: int) -> np.ndarray:
         column = json.loads((shard / "behaviors.json").read_text()).index(behavior)
         index = json.loads((shard / "index.json").read_text())
         shard_values = _read_bergson_scores(shard / "scores")[:, column]
+        if (shard / "scores" / "offsets.npy").exists():
+            # A per-token store: the rows of an example add up to its score.
+            shard_values = np.add.reduceat(shard_values, np.load(shard / "scores" / "offsets.npy")[:-1])
         # jobs/prep_sft_shard.py repeats the last example so that 4 GPUs divide the row count.
         if not 0 <= len(shard_values) - len(index) < 4:
             raise ValueError(f"{shard}: {len(shard_values)} scores for {len(index)} examples")
         values[index] = shard_values[: len(index)]
     if not np.isfinite(values).all():
         raise ValueError(f"{scores}: {int((~np.isfinite(values)).sum())} of {n} examples have no finite "
+                         f"score of {behavior}")
+    return values
+
+
+def _read_token_scores(scores: Path, behavior: str, bounds: np.ndarray, mask: np.ndarray) -> np.ndarray:
+    """The score of `behavior` for each token of the SFT pool as a label: one value per token.
+
+    With token_influence "output", Bergson's row t of an example scores the loss on token t + 1, so an
+    example of n tokens has n - 1 rows. Bergson takes the mean loss of each example, and SFT training
+    weights every label token the same, so the rows are multiplied by the label tokens of the example.
+    """
+    values = np.full(int(bounds[-1]), np.nan, dtype=np.float32)
+    for shard in sorted(scores.glob("shard_*")):
+        column = json.loads((shard / "behaviors.json").read_text()).index(behavior)
+        index = json.loads((shard / "index.json").read_text())
+        rows = _read_bergson_scores(shard / "scores")[:, column]
+        offsets = np.load(shard / "scores" / "offsets.npy")
+        # jobs/prep_sft_shard.py repeats the last example so that 4 GPUs divide the row count.
+        if not 0 <= len(offsets) - 1 - len(index) < 4:
+            raise ValueError(f"{shard}: {len(offsets) - 1} scored examples for {len(index)} examples")
+        for k, i in enumerate(index):
+            start, end = int(bounds[i]), int(bounds[i + 1])
+            if offsets[k + 1] - offsets[k] != end - start - 1:
+                raise ValueError(f"{shard}: example {i} has {offsets[k + 1] - offsets[k]} rows for {end - start} tokens")
+            values[start] = 0.0  # the first token is never a label
+            values[start + 1 : end] = rows[offsets[k] : offsets[k + 1]] * mask[start + 1 : end].sum()
+    if np.isnan(values[mask]).any():
+        raise ValueError(f"{scores}: {int(np.isnan(values[mask]).sum())} of {int(mask.sum())} label tokens have no "
                          f"score of {behavior}")
     return values
 
@@ -381,6 +444,15 @@ def main() -> None:
     s.add_argument("--seed", type=int, default=0)
     s.add_argument("--out", type=Path, required=True)
 
+    s = sub.add_parser("sft-mask")
+    s.add_argument("--pool", type=Path, required=True)
+    s.add_argument("--scores", type=Path, help="folder with the shard_* folders of jobs/sft_score.sbatch UNIT=token")
+    s.add_argument("--behavior", choices=BEHAVIORS)
+    s.add_argument("--remove", choices=["top", "bottom", "random"], required=True)
+    s.add_argument("--fraction", type=float, default=0.10)
+    s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--out", type=Path, required=True)
+
     s = sub.add_parser("train")
     s.add_argument("--data", type=Path, required=True)
     s.add_argument("--tokens", type=float, default=10e9)
@@ -397,7 +469,7 @@ def main() -> None:
     s.add_argument("--out", type=Path, required=True)
 
     a = p.parse_args()
-    if a.cmd in ("filter", "sft-filter") and ((a.scores is None) != (a.remove == "random") or (a.scores is None) != (a.behavior is None)):
+    if a.cmd in ("filter", "sft-filter", "sft-mask") and ((a.scores is None) != (a.remove == "random") or (a.scores is None) != (a.behavior is None)):
         p.error("--scores and --behavior are required for top/bottom and not allowed for random")
 
     match a.cmd:
@@ -411,6 +483,8 @@ def main() -> None:
             filter_pool(a.pool, a.scores, a.behavior, a.remove, a.fraction, a.seed, a.out)
         case "sft-filter":
             filter_sft_pool(a.pool, a.scores, a.behavior, a.remove, a.fraction, a.seed, a.out)
+        case "sft-mask":
+            mask_sft_tokens(a.pool, a.scores, a.behavior, a.remove, a.fraction, a.seed, a.out)
         case "train":
             train(a.data, a.tokens, a.nodes, a.out)
         case "sft":
