@@ -674,6 +674,47 @@ checkpoints:
   - name: sft_bold_formatting_bottom10__bold_formatting_bottom10
     model: ${W}/models/sft_bold_formatting_bottom10__bold_formatting_bottom10_step957
     tokenizer: allenai/Olmo-3-7B-Think-SFT
+  # SFT v2 token-level masked runs from stage2 (clean length-residualized v2 queries).
+  - name: sft_v2_stage2__both_sides_tok_top10
+    model: ${W}/models/sft_v2_stage2__both_sides_tok_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_v2_stage2__both_sides_tok_bottom10
+    model: ${W}/models/sft_v2_stage2__both_sides_tok_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_v2_stage2__bold_formatting_tok_top10
+    model: ${W}/models/sft_v2_stage2__bold_formatting_tok_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_v2_stage2__bold_formatting_tok_bottom10
+    model: ${W}/models/sft_v2_stage2__bold_formatting_tok_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_v2_stage2__refuse_redirect_tok_top10
+    model: ${W}/models/sft_v2_stage2__refuse_redirect_tok_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_v2_stage2__refuse_redirect_tok_bottom10
+    model: ${W}/models/sft_v2_stage2__refuse_redirect_tok_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  # SFT v2 document-level filtered runs from stage2 (weight-by-labels, 10% token budget).
+  - name: sft_v2_stage2__randomdoc10
+    model: ${W}/models/sft_v2_stage2__randomdoc10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_v2_stage2__both_sides_doc_top10
+    model: ${W}/models/sft_v2_stage2__both_sides_doc_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_v2_stage2__both_sides_doc_bottom10
+    model: ${W}/models/sft_v2_stage2__both_sides_doc_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_v2_stage2__bold_formatting_doc_top10
+    model: ${W}/models/sft_v2_stage2__bold_formatting_doc_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_v2_stage2__bold_formatting_doc_bottom10
+    model: ${W}/models/sft_v2_stage2__bold_formatting_doc_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_v2_stage2__refuse_redirect_doc_top10
+    model: ${W}/models/sft_v2_stage2__refuse_redirect_doc_top10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+  - name: sft_v2_stage2__refuse_redirect_doc_bottom10
+    model: ${W}/models/sft_v2_stage2__refuse_redirect_doc_bottom10_step957
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
   # The released full SFT model.
   - name: sft
     model: allenai/Olmo-3-7B-Think-SFT

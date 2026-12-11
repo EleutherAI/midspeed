@@ -3,10 +3,11 @@
 #SBATCH --output=%x_%j.out
 #SBATCH --nodes=1
 #SBATCH --gpus=4
-#SBATCH --time=02:00:00
-# Midtraining Gate 1 (v2): fit EKFAC on a stratified sample of the 10B pool (~8.4M tokens,
-# <|pad|> masked to -100), build the 3 clean assistant-filtered, length-residualized queries,
-# and print their pairwise cosine similarities. Finished steps are skipped.
+#SBATCH --time=03:00:00
+# Midtraining Gate 1 (v2): fit EKFAC on a stratified sample of the 10B pool (256 windows,
+# ~2.1M tokens across all sources, <|pad|> masked to -100), build the 3 clean
+# assistant-filtered, length-residualized queries, and print their pairwise cosine similarities.
+# Finished steps are skipped.
 # Submit from ~/midspeed/jobs:
 #   sbatch mid_queries_v2.sbatch
 set -euo pipefail
@@ -23,7 +24,7 @@ cd "$W/logs"
 
 step() { echo "=== $1 start $(date -Is)"; local t=$SECONDS; "${@:2}"; echo "=== $1 done in $((SECONDS - t)) s"; }
 
-[ -d "$W/ekfac_v2/fit_data/windows" ] || step fit_data python -I "$J/prep_mid_fit.py" "$W/pool" "$W/ekfac_v2/fit_data" "${FIT_WINDOWS:-1024}"
+[ -d "$W/ekfac_v2/fit_data/windows" ] || step fit_data python -I "$J/prep_mid_fit.py" "$W/pool" "$W/ekfac_v2/fit_data" "${FIT_WINDOWS:-256}"
 if [ ! -d "$W/ekfac_v2/hessian/kfac" ]; then
   rm -rf "${W:?}/ekfac_v2/hessian"
   envsubst '${W}' < "$J/bergson_mid_fit_v2.yaml" > "$W/ekfac_v2/bergson_mid_fit_v2.yaml"

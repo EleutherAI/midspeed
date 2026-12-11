@@ -1,6 +1,6 @@
 # Build the v2 preconditioned query gradient of one behavior for SFT attribution.
 # Uses precomputed length-residualized advantages from assistant-passing answers only.
-# sft_queries_v2.sbatch fills in ${W} and ${B} and links ${W}/sft/ekfac_v2/hessian.
+# sft_queries_v2.sbatch fills in ${W}, ${B}, and ${EKFAC_DIR} and links ${EKFAC_DIR}/hessian.
 run_path: ${W}/sft/queries_v2/${B}/pipeline
 steps:
   - influence:
@@ -13,7 +13,7 @@ steps:
         loss_reduction: mean
         distributed: {nproc_per_node: 4}
         data:
-          dataset: ${W}/sft/ekfac_v2/fit_data/windows
+          dataset: ${EKFAC_DIR}/fit_data/windows
           split: train[:4]
       hessian_cfg:
         method: kfac
