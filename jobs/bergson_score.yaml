@@ -1,6 +1,6 @@
 # Score the windows of one shard against the query of one behavior, on the GPUs of the job.
-# One score per 8,192-token window. score.sbatch fills in ${W}, ${S} (the shard folder),
-# ${NGPU} and ${BEHAVIOR}.
+# One score per 8,192-token window, or with ${ATTR} true one score per token (output JVP).
+# score.sbatch fills in ${W}, ${S} (the shard folder), ${NGPU}, ${BEHAVIOR}, ${QUERY_ROOT}, ${ATTR}.
 run_path: ${S}/pipeline
 steps:
   - score:
@@ -11,6 +11,7 @@ steps:
         token_batch_size: 8192
         max_batch_size: 1
         loss_reduction: mean
+        attribute_tokens: ${ATTR}
         distributed: {nproc_per_node: ${NGPU}}
         data:
           dataset: ${S}/windows
@@ -18,4 +19,5 @@ steps:
       score_cfg:
         query_path: ${QUERY_ROOT}/${BEHAVIOR}/kfac_query
         precision: bf16
+        token_influence: output
       preprocess_cfg: {}

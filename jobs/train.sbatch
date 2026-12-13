@@ -17,6 +17,7 @@
 #     DATA=$SCRATCHDIR/midspeed/sft/pools/random10_seed0,LOAD=$SCRATCHDIR/midspeed/runs/control/ckpt/step4769,\
 #     MIDSPEED_SFT_TOKENS=1e9 train.sbatch
 set -euo pipefail
+ulimit -c 0
 
 W=$SCRATCHDIR/midspeed
 J=$SLURM_SUBMIT_DIR

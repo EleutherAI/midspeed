@@ -20,15 +20,27 @@
 # the filter runs.
 #   sbatch --gpus=4 --array=0-7 --export=ALL,BEHAVIOR=both_sides,N_SHARDS=64,SPLIT=files,SHARD=23,N_PARTS=8 score.sbatch
 set -euo pipefail
+ulimit -c 0
 
 W=$SCRATCHDIR/midspeed
 J=$SLURM_SUBMIT_DIR
 N=${N_SHARDS:-$((SLURM_ARRAY_TASK_MAX + 1))}
 ID=${SHARD:-$SLURM_ARRAY_TASK_ID}
+case ${UNIT:=window} in
+  window) ATTR=false; DEFAULT_SCORE_ROOT=$W/scores ;;
+  token)
+    ATTR=true
+    DEFAULT_SCORE_ROOT=$W/scores_v2_tok
+    export PYTHONPATH=$W/src/bergson-sdpa-jvp:${PYTHONPATH:-}
+    export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+    ;;
+  *) echo "UNIT must be window or token, not $UNIT" >&2; exit 1 ;;
+esac
 QUERY_ROOT=${QUERY_ROOT:-$W/queries}
-SCORE_ROOT=${SCORE_ROOT:-$W/scores}
+SCORE_ROOT=${SCORE_ROOT:-$DEFAULT_SCORE_ROOT}
 S=$SCORE_ROOT/$BEHAVIOR/shard_$(printf %03d "$ID")${SHARD:+_part_$SLURM_ARRAY_TASK_ID}
-export W S BEHAVIOR QUERY_ROOT HF_HOME=$W/hf PATH=$W/env/bin:$PATH NGPU=$SLURM_GPUS
+export W S BEHAVIOR ATTR QUERY_ROOT HF_HOME=$W/hf PATH=$W/env/bin:$PATH NGPU=$SLURM_GPUS
+export MASTER_PORT=$((29500 + (SLURM_JOB_ID % 20000)))
 # torch writes caches under TMPDIR, and /local/user is not writable on every node (job 9137610).
 export TMPDIR=$W/tmp/$SLURM_JOB_ID
 export HF_DATASETS_CACHE=$TMPDIR/datasets
@@ -40,7 +52,7 @@ rm -rf "${S:?}/windows" "${S:?}/scores" "${S:?}/scores.part" "${S:?}/pipeline" "
 date; python -I "$J/prep_shard.py" "$W/pool" "$ID" "$N" "$S" "${SPLIT:-windows}" \
   ${SHARD:+"$SLURM_ARRAY_TASK_ID" "$N_PARTS"}
 echo "[\"$BEHAVIOR\"]" > "$S/behaviors.json"
-envsubst '${W} ${S} ${NGPU} ${BEHAVIOR} ${QUERY_ROOT}' < "$J/bergson_score.yaml" > "$S/bergson_score.yaml"
-date; bergson "$S/bergson_score.yaml"
-rm -rf "${S:?}/windows" "${TMPDIR:?}"
+envsubst '${W} ${S} ${NGPU} ${BEHAVIOR} ${QUERY_ROOT} ${ATTR}' < "$J/bergson_score.yaml" > "$S/bergson_score.yaml"
+date; python -m bergson "$S/bergson_score.yaml"
+rm -rf "${S:?}/windows" "${S:?}/scores/data.hf" "${TMPDIR:?}"
 echo "done $(date)"

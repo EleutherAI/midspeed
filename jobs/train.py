@@ -115,7 +115,7 @@ def build_config(opts: argparse.Namespace, overrides: List[str]) -> ExperimentCo
         .with_callback(
             "checkpointer",
             CheckpointerCallback(
-                save_interval=800,  # step 2400 is the 5B-token mark (2400 * 2^21 tokens)
+                save_interval=int(os.environ.get("MIDSPEED_SAVE_INTERVAL", "800")),  # step 2400 is the 5B-token mark (2400 * 2^21 tokens)
                 ephemeral_save_interval=int(os.environ.get("MIDSPEED_EPHEMERAL", "100")),
                 save_async=False,
             ),
