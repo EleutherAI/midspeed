@@ -49,12 +49,24 @@ def build_config(opts: argparse.Namespace, overrides: List[str]) -> ExperimentCo
     if not paths:
         raise FileNotFoundError(f"no .npy token files under {opts.data_root}")
 
+    mask_root = os.environ.get("MIDSPEED_LABEL_MASK_ROOT")
+    label_mask_paths = None
+    if mask_root:
+        data_root = os.path.abspath(opts.data_root)
+        label_mask_paths = [os.path.join(mask_root, os.path.relpath(p, data_root)) for p in paths]
+        missing = [p for p in label_mask_paths if not os.path.exists(p)]
+        if missing:
+            raise FileNotFoundError(
+                f"missing {len(missing)} label mask files under {mask_root}, e.g. {missing[0]}"
+            )
+
     model_config = TransformerConfig.olmo3_7B(
         vocab_size=tokenizer_config.padded_vocab_size(),
         attn_backend=AttentionBackendName(os.environ.get("MIDSPEED_ATTN", "flash_2")),
     )
     dataset_config = NumpyFSLDatasetConfig(
         paths=paths,
+        label_mask_paths=label_mask_paths,
         tokenizer=tokenizer_config,
         sequence_length=SEQUENCE_LENGTH,
         work_dir=opts.work_dir,

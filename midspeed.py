@@ -234,6 +234,315 @@ def mask_sft_tokens(
     print(f"masked SFT pool: took {int(removed.sum()):,} of {len(labels):,} assistant tokens out of the loss, {out}")
 
 
+def _float32_to_order_key(vals: np.ndarray) -> np.ndarray:
+    """Map finite float32 values to uint32 keys preserving exact < and == order."""
+    clean = np.asarray(vals, dtype=np.float32) + np.float32(0.0)  # unify -0.0 and +0.0
+    u = clean.view(np.uint32)
+    return np.where((u & np.uint32(0x80000000)) != 0, ~u, u ^ np.uint32(0x80000000))
+
+
+def _iter_mid_token_shards(pool: Path, scores: Path, behavior: str):
+    """Yield (shard_path, index_entries, zero_windows, rows_f32) for each token-scored shard."""
+    for shard in sorted(scores.glob("shard_*")):
+        column = json.loads((shard / "behaviors.json").read_text()).index(behavior)
+        index = json.loads((shard / "index.json").read_text())
+        rows = _read_bergson_scores(shard / "scores")[:, column]
+        offsets = np.load(shard / "scores" / "offsets.npy")
+        n_win = sum(e["windows"] for e in index)
+        if not 0 <= len(offsets) - 1 - n_win < 4:
+            raise ValueError(f"{shard}: {len(offsets) - 1} scored windows for {n_win} windows")
+        # Every midtraining window has length WINDOW, so Bergson writes WINDOW - 1 rows per window.
+        expected_step = WINDOW - 1
+        diffs = np.diff(offsets[: n_win + 1])
+        if not (diffs == expected_step).all():
+            raise ValueError(f"{shard}: expected {expected_step} token rows per window")
+        zero_path = shard / "zero_windows.json"
+        zero_windows = json.loads(zero_path.read_text()) if zero_path.exists() else []
+        yield shard, index, zero_windows, rows[: n_win * expected_step].reshape(n_win, expected_step)
+
+
+class _MmapCache:
+    """Small bounded cache of numpy memmaps so 1,300+ pool files never hit ulimit -n."""
+
+    def __init__(self, max_open: int = 16) -> None:
+        self._max_open = max_open
+        self._items: dict[tuple[Path, str], np.memmap] = {}
+
+    def get(self, path: Path, dtype: np.dtype | type, mode: str = "r", shape: tuple[int, ...] | None = None) -> np.memmap:
+        key = (path, mode)
+        mm = self._items.get(key)
+        if mm is not None:
+            return mm
+        if len(self._items) >= self._max_open:
+            old_key, old_mm = next(iter(self._items.items()))
+            if old_key[1] != "r":
+                old_mm.flush()
+            if old_mm._mmap is not None:
+                old_mm._mmap.close()
+            del self._items[old_key]
+        mm = np.memmap(path, dtype=dtype, mode=mode, shape=shape) if shape is not None else np.memmap(path, dtype=dtype, mode=mode)
+        self._items[key] = mm
+        return mm
+
+    def close(self) -> None:
+        for (_, mode), mm in self._items.items():
+            if mode != "r":
+                mm.flush()
+            if mm._mmap is not None:
+                mm._mmap.close()
+        self._items.clear()
+
+
+def _select_radix_threshold(
+    pool: Path, scores: Path, behavior: str, remove: str, fraction: float, expected_windows: set[tuple[str, int]]
+) -> tuple[int, np.uint32, int]:
+    """Streaming exact order-statistic threshold for 10B+ token scores in O(1) RAM.
+
+    Returns (total_scored_tokens, thresh_key, tie_needed).
+    """
+    hist16 = np.zeros(65536, dtype=np.int64)
+    total_scored = 0
+    seen_windows: set[tuple[str, int]] = set()
+    pool_cache = _MmapCache(max_open=16)
+
+    try:
+        # Pass 1a: 16-bit coarse histogram + full window coverage & finiteness verification.
+        for shard, index, zero_windows, rows_2d in _iter_mid_token_shards(pool, scores, behavior):
+            row_i = 0
+            for entry in index:
+                rel, start, count = entry["path"], entry.get("start", 0), entry["windows"]
+                toks = pool_cache.get(pool / rel, np.uint32, "r")
+                win_toks = toks[start * WINDOW : (start + count) * WINDOW].reshape(count, WINDOW)
+                valid = win_toks[:, 1:] != PAD  # [count, WINDOW - 1]
+                n_valid = valid.sum(axis=1, dtype=np.int32)
+                if (n_valid == 0).any():
+                    raise ValueError(f"{shard}: scored window in {rel} has 0 non-pad target tokens")
+                vals = rows_2d[row_i : row_i + count] * n_valid[:, None].astype(np.float32)
+                v_valid = vals[valid]
+                if not np.isfinite(v_valid).all():
+                    raise ValueError(f"{shard}: non-finite token scores for {behavior}")
+                keys = _float32_to_order_key(v_valid)
+                hist16 += np.bincount(keys >> np.uint32(16), minlength=65536)
+                total_scored += len(v_valid)
+                for w in range(start, start + count):
+                    key_w = (rel, w)
+                    if key_w in seen_windows:
+                        raise ValueError(f"{shard}: duplicate scored window {key_w}")
+                    seen_windows.add(key_w)
+                row_i += count
+            for rel, w in zero_windows:
+                key_w = (rel, int(w))
+                if key_w in seen_windows:
+                    raise ValueError(f"{shard}: zero_windows.json duplicates scored window {key_w}")
+                toks = pool_cache.get(pool / rel, np.uint32, "r")
+                ids = toks[int(w) * WINDOW : (int(w) + 1) * WINDOW]
+                if not (ids[1:] == PAD).all():
+                    raise ValueError(f"{shard}: zero_windows.json window {key_w} contains non-pad targets")
+                seen_windows.add(key_w)
+
+        if seen_windows != expected_windows:
+            missing = sorted(expected_windows - seen_windows)[:3]
+            extra = sorted(seen_windows - expected_windows)[:3]
+            raise ValueError(
+                f"{scores}: covered {len(seen_windows):,} windows vs pool {len(expected_windows):,} "
+                f"(missing={missing}, extra={extra})"
+            )
+
+        k = round(fraction * total_scored)
+        if k <= 0:
+            return total_scored, np.uint32(0), 0
+
+        if remove == "bottom":
+            cs16 = np.cumsum(hist16)
+            hi = int(np.searchsorted(cs16, k, side="left"))
+            strict_outer = int(cs16[hi - 1]) if hi > 0 else 0
+        else:
+            rcs16 = np.cumsum(hist16[::-1])
+            d = int(np.searchsorted(rcs16, k, side="left"))
+            hi = 65535 - d
+            strict_outer = int(rcs16[d - 1]) if d > 0 else 0
+        rank_in_hi = k - strict_outer
+
+        # Pass 1b: exact 16-bit low-half histogram inside bucket `hi`.
+        hist_lo = np.zeros(65536, dtype=np.int64)
+        hi_u32 = np.uint32(hi)
+        for _, index, _, rows_2d in _iter_mid_token_shards(pool, scores, behavior):
+            row_i = 0
+            for entry in index:
+                rel, start, count = entry["path"], entry.get("start", 0), entry["windows"]
+                toks = pool_cache.get(pool / rel, np.uint32, "r")
+                win_toks = toks[start * WINDOW : (start + count) * WINDOW].reshape(count, WINDOW)
+                valid = win_toks[:, 1:] != PAD
+                n_valid = valid.sum(axis=1, dtype=np.int32)
+                vals = rows_2d[row_i : row_i + count] * n_valid[:, None].astype(np.float32)
+                keys = _float32_to_order_key(vals[valid])
+                in_bucket = (keys >> np.uint32(16)) == hi_u32
+                if in_bucket.any():
+                    hist_lo += np.bincount(keys[in_bucket] & np.uint32(0xFFFF), minlength=65536)
+                row_i += count
+
+        if remove == "bottom":
+            cs_lo = np.cumsum(hist_lo)
+            lo = int(np.searchsorted(cs_lo, rank_in_hi, side="left"))
+            n_strict = strict_outer + (int(cs_lo[lo - 1]) if lo > 0 else 0)
+        else:
+            rcs_lo = np.cumsum(hist_lo[::-1])
+            d_lo = int(np.searchsorted(rcs_lo, rank_in_hi, side="left"))
+            lo = 65535 - d_lo
+            n_strict = strict_outer + (int(rcs_lo[d_lo - 1]) if d_lo > 0 else 0)
+
+        thresh_key = (hi_u32 << np.uint32(16)) | np.uint32(lo)
+        tie_needed = k - n_strict
+        return total_scored, thresh_key, tie_needed
+    finally:
+        pool_cache.close()
+
+
+def mask_pool_tokens(
+    pool: Path, scores: Path | None, behavior: str | None, remove: str, fraction: float, seed: int, out: Path
+) -> None:
+    """Write parallel boolean label_mask files for OLMo-core NumpyFSLDatasetConfig.
+
+    Takes the top, bottom, or random `fraction` of non-pad target tokens in the midtraining pool
+    out of the loss while keeping all token files in `pool` unchanged. Every output file matches
+    the exact token count of its corresponding `.npy` file in `pool` (dtype=np.bool_).
+    """
+    if out.exists():
+        raise FileExistsError(f"{out} exists")
+
+    pool_files = sorted(pool.rglob("*.npy"))
+    if not pool_files:
+        raise FileNotFoundError(f"no .npy files under {pool}")
+
+    file_lengths: dict[str, int] = {}
+    expected_windows: set[tuple[str, int]] = set()
+    for f in pool_files:
+        rel = str(f.relative_to(pool))
+        n_tok = f.stat().st_size // TOKEN_BYTES
+        file_lengths[rel] = n_tok
+        for w in range(n_tok // WINDOW):
+            expected_windows.add((rel, w))
+
+    # Pre-allocate boolean mask files initialized to True (closing each immediately).
+    out.mkdir(parents=True)
+    ones_chunk = np.ones(4 * 1024 * 1024, dtype=np.bool_).tobytes()
+    for rel, n_tok in file_lengths.items():
+        dest = out / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with open(dest, "wb") as fh:
+            rem = n_tok
+            while rem >= len(ones_chunk):
+                fh.write(ones_chunk)
+                rem -= len(ones_chunk)
+            if rem > 0:
+                fh.write(ones_chunk[:rem])
+
+    total_tokens = sum(file_lengths.values())
+    pool_cache = _MmapCache(max_open=16)
+    mask_cache = _MmapCache(max_open=16)
+    removed_total = 0
+    try:
+        if remove == "random":
+            # Exact uniform random subset of size k = round(fraction * total_scored) via hypergeometric sampling.
+            total_scored = 0
+            win_valid_counts: list[tuple[str, int, int]] = []
+            for rel in sorted(file_lengths):
+                n_win = file_lengths[rel] // WINDOW
+                if n_win == 0:
+                    continue
+                toks = pool_cache.get(pool / rel, np.uint32, "r")
+                for w in range(n_win):
+                    n_valid = int((toks[w * WINDOW + 1 : (w + 1) * WINDOW] != PAD).sum())
+                    if n_valid:
+                        win_valid_counts.append((rel, w, n_valid))
+                        total_scored += n_valid
+            rem_k = round(fraction * total_scored)
+            rem_n = total_scored
+            rng = np.random.default_rng(seed)
+            for rel, w, n_valid in win_valid_counts:
+                if rem_k <= 0:
+                    break
+                if rem_k >= rem_n:
+                    k_w = n_valid
+                elif rem_k < 1_000_000_000 and (rem_n - rem_k) < 1_000_000_000:
+                    k_w = int(rng.hypergeometric(rem_k, rem_n - rem_k, n_valid))
+                else:
+                    k_w = int(rng.binomial(n_valid, rem_k / rem_n))
+                    lo_k = max(0, rem_k - (rem_n - n_valid))
+                    hi_k = min(n_valid, rem_k)
+                    k_w = max(lo_k, min(hi_k, k_w))
+                rem_k -= k_w
+                rem_n -= n_valid
+                if k_w > 0:
+                    toks = pool_cache.get(pool / rel, np.uint32, "r")
+                    ids = toks[w * WINDOW : (w + 1) * WINDOW]
+                    valid_pos = np.flatnonzero(ids[1:] != PAD)
+                    chosen = valid_pos if k_w == n_valid else rng.choice(valid_pos, size=k_w, replace=False)
+                    mm = mask_cache.get(out / rel, np.bool_, "r+", shape=(file_lengths[rel],))
+                    mm[w * WINDOW + 1 + chosen] = False
+                    removed_total += k_w
+        else:
+            assert scores is not None and behavior is not None
+            total_scored, thresh_key, tie_remaining = _select_radix_threshold(
+                pool, scores, behavior, remove, fraction, expected_windows
+            )
+            k_target = round(fraction * total_scored)
+            if k_target > 0:
+                for _, index, _, rows_2d in _iter_mid_token_shards(pool, scores, behavior):
+                    row_i = 0
+                    for entry in index:
+                        rel, start, count = entry["path"], entry.get("start", 0), entry["windows"]
+                        toks = pool_cache.get(pool / rel, np.uint32, "r")
+                        win_toks = toks[start * WINDOW : (start + count) * WINDOW].reshape(count, WINDOW)
+                        valid = win_toks[:, 1:] != PAD  # [count, WINDOW - 1]
+                        n_valid = valid.sum(axis=1, dtype=np.int32)
+                        vals = rows_2d[row_i : row_i + count] * n_valid[:, None].astype(np.float32)
+                        keys = _float32_to_order_key(vals)
+                        strict = (keys > thresh_key) if remove == "top" else (keys < thresh_key)
+                        strict &= valid
+                        drop = strict
+                        if tie_remaining > 0:
+                            ties = (keys == thresh_key) & valid
+                            n_ties = int(ties.sum())
+                            if n_ties > 0:
+                                if n_ties <= tie_remaining:
+                                    drop = drop | ties
+                                    tie_remaining -= n_ties
+                                else:
+                                    tie_idx = np.flatnonzero(ties.ravel())[:tie_remaining]
+                                    drop_flat = drop.ravel().copy()
+                                    drop_flat[tie_idx] = True
+                                    drop = drop_flat.reshape(drop.shape)
+                                    tie_remaining = 0
+                        if drop.any():
+                            mm = mask_cache.get(out / rel, np.bool_, "r+", shape=(file_lengths[rel],))
+                            mask_view = mm[start * WINDOW : (start + count) * WINDOW].reshape(count, WINDOW)
+                            mask_view[:, 1:][drop] = False
+                            removed_total += int(drop.sum())
+                        row_i += count
+                if tie_remaining != 0:
+                    raise RuntimeError(f"tie_remaining={tie_remaining} after pass 2 (expected 0)")
+    finally:
+        pool_cache.close()
+        mask_cache.close()
+
+    manifest = {
+        "pool": str(pool),
+        "scores": str(scores) if scores is not None else None,
+        "behavior": behavior,
+        "remove": remove,
+        "fraction": fraction,
+        "seed": seed,
+        "unit": "token",
+        "windows": len(expected_windows),
+        "scored_tokens": total_scored,
+        "removed_tokens": removed_total,
+        "total_tokens": total_tokens,
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    print(f"masked midtraining pool: took {removed_total:,} of {total_scored:,} target tokens out of the loss, {out}")
+
+
 def train(data: Path, tokens: float, nodes: int, out: Path) -> None:
     """Write and submit the chained sbatch jobs for one OLMo-core midtraining run."""
     _submit_olmo_core(_olmo_core_config(data, tokens, INIT_MODEL, nodes), out)
@@ -568,6 +877,15 @@ def main() -> None:
     s.add_argument("--seed", type=int, default=0)
     s.add_argument("--out", type=Path, required=True)
 
+    s = sub.add_parser("mid-mask")
+    s.add_argument("--pool", type=Path, required=True)
+    s.add_argument("--scores", type=Path, help="folder with the shard_* folders of jobs/score.sbatch UNIT=token")
+    s.add_argument("--behavior", choices=BEHAVIORS)
+    s.add_argument("--remove", choices=["top", "bottom", "random"], required=True)
+    s.add_argument("--fraction", type=float, default=0.10)
+    s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--out", type=Path, required=True)
+
     s = sub.add_parser("sft-filter")
     s.add_argument("--pool", type=Path, required=True)
     s.add_argument("--scores", type=Path, help="folder with the shard_* folders of jobs/sft_score.sbatch")
@@ -606,7 +924,7 @@ def main() -> None:
     s.add_argument("--out", type=Path, required=True)
 
     a = p.parse_args()
-    if a.cmd in ("filter", "sft-filter", "sft-mask") and ((a.scores is None) != (a.remove == "random") or (a.scores is None) != (a.behavior is None)):
+    if a.cmd in ("filter", "mid-mask", "sft-filter", "sft-mask") and ((a.scores is None) != (a.remove == "random") or (a.scores is None) != (a.behavior is None)):
         p.error("--scores and --behavior are required for top/bottom and not allowed for random")
 
     match a.cmd:
@@ -618,6 +936,8 @@ def main() -> None:
             fit_ekfac(a.pool, a.sample_tokens, a.out)
         case "filter":
             filter_pool(a.pool, a.scores, a.behavior, a.remove, a.fraction, a.seed, a.out)
+        case "mid-mask":
+            mask_pool_tokens(a.pool, a.scores, a.behavior, a.remove, a.fraction, a.seed, a.out)
         case "sft-filter":
             filter_sft_pool(
                 a.pool, a.scores, a.behavior, a.remove, a.fraction, a.seed, a.out,

@@ -13,6 +13,7 @@
 # To run only some arms, name them (a model that is not exported yet stops the run):
 #   sbatch --array=0-2 --export=ALL,CHECKPOINTS="sft base_okay" eval.sbatch
 set -euo pipefail
+ulimit -c 0
 
 W=$SCRATCHDIR/midspeed
 E=$SLURM_SUBMIT_DIR
@@ -31,8 +32,12 @@ envsubst '${W}' < "$E/evaluation.yaml" > "$TMPDIR/evaluation.yaml"
 # so a task leaves a config with the same content alone.
 cmp -s "$TMPDIR/evaluation.yaml" "$E/pipeline/configs/evaluation.yaml" ||
   mv "$TMPDIR/evaluation.yaml" "$E/pipeline/configs/evaluation.yaml"
-OPENROUTER_API_KEY=$(cat ~/.secrets/openrouter)
-export OPENROUTER_API_KEY
+if [ "${NO_JUDGE:-0}" != 1 ]; then
+  OPENROUTER_API_KEY=$(cat ~/.secrets/openrouter)
+  export OPENROUTER_API_KEY
+else
+  unset OPENROUTER_API_KEY
+fi
 cd "$E/pipeline"
 date
 python src/run.py configs/evaluation.yaml --behavior "$B" ${LIMIT:+--limit "$LIMIT"} \

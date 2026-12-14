@@ -831,6 +831,77 @@ checkpoints:
   - name: sft_v2_mid_refuse_redirect_bottom10__refuse_redirect_tok_bottom10
     model: ${W}/models/sft_v2_mid_refuse_redirect_bottom10__refuse_redirect_tok_bottom10_step957
     tokenizer: allenai/Olmo-3-7B-Think-SFT
+  # Token-level (10% loss-masked) Midtraining v2 runs at 5B (step 2400) and 10B (step 4769).
+  - name: mid_v2_tok_bold_formatting_top10_5b_okay
+    model: ${W}/models/mid_v2_tok_bold_formatting_top10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_bold_formatting_bottom10_5b_okay
+    model: ${W}/models/mid_v2_tok_bold_formatting_bottom10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_both_sides_top10_5b_okay
+    model: ${W}/models/mid_v2_tok_both_sides_top10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_both_sides_bottom10_5b_okay
+    model: ${W}/models/mid_v2_tok_both_sides_bottom10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_refuse_redirect_top10_5b_okay
+    model: ${W}/models/mid_v2_tok_refuse_redirect_top10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_refuse_redirect_bottom10_5b_okay
+    model: ${W}/models/mid_v2_tok_refuse_redirect_bottom10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_random10_5b_okay
+    model: ${W}/models/mid_v2_tok_random10_step2400
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_bold_formatting_top10_10b_okay
+    model: ${W}/models/mid_v2_tok_bold_formatting_top10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_bold_formatting_bottom10_10b_okay
+    model: ${W}/models/mid_v2_tok_bold_formatting_bottom10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_both_sides_top10_10b_okay
+    model: ${W}/models/mid_v2_tok_both_sides_top10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_both_sides_bottom10_10b_okay
+    model: ${W}/models/mid_v2_tok_both_sides_bottom10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_refuse_redirect_top10_10b_okay
+    model: ${W}/models/mid_v2_tok_refuse_redirect_top10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_refuse_redirect_bottom10_10b_okay
+    model: ${W}/models/mid_v2_tok_refuse_redirect_bottom10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
+  - name: mid_v2_tok_random10_10b_okay
+    model: ${W}/models/mid_v2_tok_random10_step4769
+    tokenizer: allenai/Olmo-3-7B-Think-SFT
+    prefill: "Okay,"
+    no_system: true
   # The released full SFT model.
   - name: sft
     model: allenai/Olmo-3-7B-Think-SFT

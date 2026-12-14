@@ -47,10 +47,17 @@ fi
 export TMPDIR=$W/tmp/$SLURM_JOB_ID
 mkdir -p "$RUN" "$TMPDIR"
 HEAD=$(scontrol show hostnames "$SLURM_JOB_NODELIST" | head -1)
+export HEAD RUN
+export TRAIN_SCRIPT="$J/${SCRIPT:-train.py}"
+export TRAIN_LOAD="${LOAD:-$W/ckpt/stage1-step1413814}"
 echo "run $NAME on $SLURM_JOB_NUM_NODES nodes, data $DATA, $(date)"
-srun --kill-on-bad-exit=1 torchrun \
-  --nnodes="$SLURM_JOB_NUM_NODES" --nproc-per-node=4 \
-  --rdzv-backend=c10d --rdzv-endpoint="$HEAD:29500" --rdzv-id="$SLURM_JOB_ID" \
-  "$J/${SCRIPT:-train.py}" --name "$NAME" --save-folder "$RUN/ckpt" --work-dir "$RUN/work" \
-  --data-root "$DATA" --load-path "${LOAD:-$W/ckpt/stage1-step1413814}"
+srun --kill-on-bad-exit=1 --propagate=CORE bash -c '
+  ulimit -c 0
+  cd "$TMPDIR"
+  exec torchrun \
+    --nnodes="$SLURM_JOB_NUM_NODES" --nproc-per-node=4 \
+    --rdzv-backend=c10d --rdzv-endpoint="$HEAD:29500" --rdzv-id="$SLURM_JOB_ID" \
+    "$TRAIN_SCRIPT" --name "$NAME" --save-folder "$RUN/ckpt" --work-dir "$RUN/work" \
+    --data-root "$DATA" --load-path "$TRAIN_LOAD"
+'
 echo "done $(date)"
