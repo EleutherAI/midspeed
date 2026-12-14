@@ -12,6 +12,7 @@
 # Then submit from ~/midspeed/eval:
 #   sbatch --export=ALL,CKPT=runs/control/ckpt/step2400,MODEL=control_step2400 prep.sbatch
 set -euo pipefail
+ulimit -c 0
 
 W=$SCRATCHDIR/midspeed
 export HF_HOME=$W/hf TMPDIR=$W/tmp/$SLURM_JOB_ID
@@ -41,6 +42,18 @@ PY
   mv "$W/models/$MODEL.part" "$W/models/$MODEL"
 fi
 ls -la "$W/models/$MODEL"; cat "$W/models/$MODEL/config.json" | grep -i "rope\|max_position\|dtype"
+
+if [ "${CLEAN_CKPT:-0}" = 1 ]; then
+  SF="$W/models/$MODEL/model.safetensors"
+  if [ -f "$W/models/$MODEL/config.json" ] && [ -f "$SF" ] && [ "$(stat -c%s "$SF")" -gt 25000000000 ]; then
+    echo "Verified HF export ($MODEL); deleting OLMo-core ckpt $W/$CKPT"
+    rm -rf "$W/${CKPT:?}"
+  else
+    echo "ERROR: HF export verification failed for $MODEL; keeping $W/$CKPT" >&2
+    exit 1
+  fi
+fi
+rm -rf "${TMPDIR:?}"
 
 PY=$W/eval-env/bin/python
 if ! "$PY" -c "import vllm" 2>/dev/null; then

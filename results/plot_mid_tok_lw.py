@@ -97,15 +97,18 @@ for bkey, title in BEHAVIORS:
     pvals = []
     for arm, lbl, col in spec:
         r = by_key.get((arm, bkey))
-        if r is None or r.get(mkey) is None:
-            items.append((None, None, col, lbl, None))
+        if r is None:
+            items.append((None, None, col, lbl, None, "pending"))
+            continue
+        if r.get(mkey) is None:
+            items.append((None, None, col, lbl, 0.0, "zero_pass"))
             continue
         pass_pct = r["passes"] / r["rows"] * 100.0
         if raw_mode:
             v, e = r[mkey], r[ekey] or 0.0
         else:
             v, e = (r[mkey] - b0) / denom, (r[ekey] or 0.0) / abs(denom)
-        items.append((v, e, col, lbl, pass_pct))
+        items.append((v, e, col, lbl, pass_pct, "ok"))
         pvals.extend([v - e, v + e])
         all_vals.extend([v - e, v + e])
 
@@ -139,9 +142,9 @@ for col_i, (bkey, title, b0, u1, y_base, y_unfilt, pvals, items) in enumerate(pa
         ax.axhline(0.0, color="#cbd5e1", ls=":", lw=0.9, zorder=0)
 
     labels = []
-    for xi, (v, e, col, lbl, pass_pct) in enumerate(items):
+    for xi, (v, e, col, lbl, pass_pct, status) in enumerate(items):
         labels.append(lbl)
-        if v is None:
+        if status == "pending":
             ymid = 0.5 * (y_base + y_unfilt)
             ph_h = max(0.11 * span, min(0.22 * span, abs(y_unfilt - y_base) * 0.55))
             ax.bar(
@@ -152,6 +155,13 @@ for col_i, (bkey, title, b0, u1, y_base, y_unfilt, pvals, items) in enumerate(pa
             ax.text(
                 xi, ymid, f"pending\n({B_LABEL})",
                 ha="center", va="center", fontsize=7.8, color=C_MUTED,
+                fontweight="bold", bbox=halo, zorder=4,
+            )
+            continue
+        if status == "zero_pass":
+            ax.text(
+                xi, 0.0, "0%\npass",
+                ha="center", va="center", fontsize=7.8, color="#b91c1c",
                 fontweight="bold", bbox=halo, zorder=4,
             )
             continue
