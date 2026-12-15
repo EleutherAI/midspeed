@@ -72,9 +72,14 @@ PY
 OK=0
 for attempt in 1 2 3 4 5; do
   if [ "$attempt" -le 3 ]; then
-    export HF_XET_HIGH_PERFORMANCE=1
+    unset HF_XET_HIGH_PERFORMANCE || true
     unset HF_HUB_DISABLE_XET || true
-    mode="xet-hp"
+    export HF_XET_CLIENT_AC_MIN_UPLOAD_CONCURRENCY=1
+    export HF_XET_CLIENT_AC_INITIAL_UPLOAD_CONCURRENCY=2
+    export HF_XET_CLIENT_AC_MAX_UPLOAD_CONCURRENCY=2
+    export HF_XET_CLIENT_READ_TIMEOUT=1800s
+    export HF_XET_CLIENT_RETRY_MAX_DURATION=1800s
+    mode="xet-low-conc"
   else
     unset HF_XET_HIGH_PERFORMANCE || true
     export HF_HUB_DISABLE_XET=1
