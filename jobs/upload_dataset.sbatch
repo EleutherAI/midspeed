@@ -30,7 +30,8 @@ export W REPO_ID SRC LOCAL_SUB PATH_IN_REPO ALLOW_PATTERNS IGNORE_PATTERNS FORCE
 export HF_HOME=$W/hf
 export HF_XET_CACHE=$W/tmp/$SLURM_JOB_ID/xet
 trap 'rm -rf "$W/tmp/$SLURM_JOB_ID"' EXIT
-HF_TOKEN=$(cat ~/.secrets/hf_token)
+HF_TOKEN_FILE=${HF_TOKEN_FILE:-$HOME/.secrets/hf_token}
+HF_TOKEN=$(cat "$HF_TOKEN_FILE")
 export HF_TOKEN
 
 upload_once() {
